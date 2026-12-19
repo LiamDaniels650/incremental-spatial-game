@@ -1,304 +1,352 @@
-# Empire — contenu du jalon 1 (ères 1 à 3)
+# Empire — contenu du jalon 1 (boulangerie, étapes 1 à 3)
 
-Toutes les valeurs sont des points de départ ; le joueur automatique les règle (voir la conception). Les identifiants sont ceux du code.
+Points de départ réglés ensuite par le joueur automatique (voir la conception). Identifiants = ceux du code. Montants en euros.
 
-## 1. Départ
+## 1. Calendrier, départ, fondateur
 
-- Trésorerie 20 €, idées 0, réputation 20, secteur `boulangerie`, locaux `garage`, ère 1.
-- Le fondateur produit **0,4 u/s** sur la première ligne débloquée et **0,02 idée/s**. Il ne coûte rien et ne s'arrête jamais.
-- Prix de chaque ligne : 100 % du prix de référence, réglable de 25 % à 400 % par pas de 5 %.
+- Partie commencée le **lundi 1er mars 2027**. Calendrier réel (mois de 28–31 jours, années bissextiles).
+- Trésorerie de départ : **3 000 €**. Découvert autorisé : 500 € (étape 1), 3 000 € (étape 2), 15 000 € (étape 3). Agios : 12 %/an sur le solde négatif, comptés chaque jour.
+- **Fondateur** : énergie 100 ; maximum 14 h de travail par jour ; compétences de départ pain 2, pâtisserie 1, vente 2, gestion 1. Chaque jour il répartit ses heures entre production, vente et gestion (répartition automatique proposée par défaut).
+- Énergie, chaque jour : −4 par heure au-delà de 6 h ; +5 si 6 h ou moins ; +15 un jour sans travail ; −3 supplémentaires par jour à partir du 7e jour consécutif travaillé. Sous 30 : vitesse ×(0,6 + 0,4 × énergie/30). À 0 : burn-out, indisponible 7 jours, puis énergie 50.
+- Expérience : 1 point par heure pratiquée dans une compétence ; niveau n → n+1 à `40 × n` points (fondateur) ou `60 × n` (employés) ; niveau maximum 5.
 
-## 2. Zones (multiplicateur de marché) et forces des concurrents
+## 2. Journée
 
-| ère | zone | marché × | force des concurrents × | multiple de valorisation |
+- Créneaux : **matin** 6 h–10 h (4 h), **midi** 11 h–14 h (3 h), **après-midi** 14 h–18 h (4 h), **soir** 18 h–20 h (2 h). On ouvre ou ferme chaque créneau, et chaque jour de la semaine.
+- Clients d'un créneau fermé : 30 % reviennent sur un autre créneau ouvert du même jour, le reste est perdu.
+- Étal au marché (étape 1) : mercredi et samedi, matin et midi seulement ; droit de place 25 € par jour de marché.
+- Météo du jour (tirée chaque matin) : beau (×1), pluie (×0,85 visiteurs), canicule (juillet–août, ×0,9 visiteurs, pain ×0,8, sandwichs ×1,2), froid (décembre–février, ×0,9, viennoiseries ×1,1). Probabilité de pluie 30 %, canicule 15 % en été, froid 25 % en hiver.
+- Saisons (multiplicateur de visiteurs par groupe) : juillet–août habitants ×0,75, étudiants ×0,2, familles ×0,9, actifs ×0,8 ; décembre ×1,25 pour tous ; septembre étudiants ×1,2.
+- Bruit : chaque nombre de visiteurs × un tirage entre 0,9 et 1,1.
+
+## 3. Ingrédients et fournisseurs
+
+| id | ingrédient | unité | prix grossiste |
+|---|---|---|---|
+| `farine` | Farine | kg | 0,90 |
+| `beurre` | Beurre | kg | 7,50 |
+| `sucre` | Sucre | kg | 1,10 |
+| `oeufs` | Œufs | pièce | 0,22 |
+| `chocolat` | Chocolat | kg | 9,00 |
+| `levure` | Levure | kg | 4,00 |
+| `lait` | Lait | L | 0,95 |
+| `creme` | Crème | L | 4,00 |
+| `fruits` | Fruits | kg | 4,50 |
+| `amandes` | Amandes | kg | 14,00 |
+| `garniture` | Garniture de sandwich | portion | 0,90 |
+
+| id | fournisseur | gamme | prix × | délai | minimum | ingrédients | étape |
+|---|---|---|---|---|---|---|---|
+| `supermarche` | Supermarché du coin | standard | 1,25 | 0 j (coûte 1 h au fondateur) | — | tous | 1 |
+| `grossiste` | Grossiste Métro-Pro | standard | 1 | 2 j | 100 € | tous | 1 |
+| `minoterie` | Minoterie Lebrun | bio | farine 1,60 €, levure 6 € | 3 j | 80 € | farine, levure | 2 |
+| `cremerie` | Crémerie des Prés | premium | beurre 12 €, crème 6 €, lait 1,40 € | 2 j | 60 € | beurre, crème, lait | 2 |
+| `chocolatier` | Cacao Fin | premium | chocolat 18 €, amandes 20 € | 4 j | 100 € | chocolat, amandes | 2 |
+
+Gamme d'un produit = moyenne des gammes de ses ingrédients pondérée par leur coût ; facteur de qualité : standard 1, bio 1,15, premium 1,3.
+Les ingrédients ne se périment pas, sauf crème, lait et fruits (7 jours ; 14 avec une chambre froide).
+
+## 4. Produits
+
+Minutes de travail données au niveau 3 ; temps réel `minutes × (1,3 − 0,1 × niveau) × réductions d'équipement`. « Four » = places de four par unité. Prix de référence = prix de marché moyen.
+
+| id | produit | recette (par unité) | min | four | conserv. | prix réf. | métier | déblocage |
+|---|---|---|---|---|---|---|---|---|
+| `baguette` | Baguette | farine 0,25 ; levure 0,005 | 1,2 | 1 | 1 j | 1,20 | pain | départ |
+| `campagne` | Pain de campagne | farine 0,5 ; levure 0,01 | 2 | 2 | 3 j | 3,80 | pain | départ |
+| `croissant` | Croissant | farine 0,05 ; beurre 0,025 ; sucre 0,006 ; œufs 0,1 ; lait 0,02 ; levure 0,002 | 2,5 | 0,5 | 1 j | 1,30 | pâtisserie | départ |
+| `cookie` | Cookie | farine 0,04 ; beurre 0,02 ; sucre 0,02 ; chocolat 0,015 ; œufs 0,1 | 1,5 | 0,3 | 4 j | 2,20 | pâtisserie | départ |
+| `pain_choc` | Pain au chocolat | recette du croissant + chocolat 0,01 | 2,5 | 0,5 | 1 j | 1,45 | pâtisserie | formation `viennoiseries` |
+| `tarte` | Tarte aux fruits (6 parts) | farine 0,2 ; beurre 0,1 ; sucre 0,1 ; œufs 2 ; fruits 0,4 ; crème 0,1 | 20 | 4 | 2 j | 19 | pâtisserie | formation `tartes` |
+| `eclair` | Éclair | farine 0,03 ; beurre 0,02 ; œufs 0,6 ; crème 0,05 ; chocolat 0,01 ; sucre 0,01 | 6 | 0,4 | 1 j | 3,30 | pâtisserie | formation `choux` |
+| `sandwich` | Sandwich | farine 0,12 ; levure 0,002 ; garniture 1 | 3 | 0,5 | 1 j | 4,80 | pain | étape 2 |
+| `macarons` | Boîte de 6 macarons | amandes 0,06 ; sucre 0,08 ; œufs 0,5 | 12 | 0,5 | 5 j | 9,50 | pâtisserie | formation `macarons` |
+| `gateau` | Gâteau de fête (8 parts) | farine 0,3 ; beurre 0,2 ; sucre 0,3 ; œufs 5 ; crème 0,4 ; chocolat 0,1 | 60 | 6 | 2 j | 38 | pâtisserie | formation `entremets` |
+| `galette` | Galette des rois | farine 0,2 ; beurre 0,2 ; amandes 0,15 ; sucre 0,1 ; œufs 2 | 25 | 3 | 2 j | 22 | pâtisserie | formation `galettes`, vendue en janvier seulement |
+| `plateau` | Plateau d'entreprise (20 mini-viennoiseries) | farine 0,5 ; beurre 0,3 ; sucre 0,1 ; œufs 2 ; chocolat 0,1 | 30 | 5 | 1 j | 32 | pâtisserie | étape 3, contrats seulement |
+
+- Invendus de la veille : qualité ×0,7 par jour d'âge, vendus en premier.
+- Électricité du four : 0,02 € par place de four utilisée.
+- **Qualité** d'un produit : `(0,4 + 0,15 × niveau du fabricant) × facteur de gamme × facteur d'équipement × fraîcheur`. Niveau du fabricant : le meilleur niveau présent dans le métier du produit ; un travailleur de l'autre métier compte avec un niveau de moins (sauf trait Polyvalent). Affichage : `min(10, qualité × 6)` sur 10.
+
+## 5. Formations (recettes)
+
+Payées une fois ; le fondateur doit avoir le niveau requis en pâtisserie.
+
+| id | formation | prix | niveau requis | débloque |
 |---|---|---|---|---|
-| 1 | Quartier | 1 | 1 | — |
-| 2 | Ville | 10 | 3 | 1 |
-| 3 | Région | 100 | 9 | 1,5 → 2 pour la revente |
+| `viennoiseries` | Viennoiseries | 150 | 1 | pain au chocolat |
+| `tartes` | Tartes | 300 | 2 | tarte aux fruits |
+| `choux` | Pâte à choux | 400 | 3 | éclair |
+| `galettes` | Galettes | 250 | 2 | galette des rois |
+| `macarons` | Macarons | 600 | 3 | macarons |
+| `entremets` | Entremets | 900 | 4 | gâteau de fête (vente et commandes spéciales) |
 
-## 3. Secteurs et produits
+## 6. Groupes de clients
 
-Colonnes : coût unitaire (€), prix de référence (€), marché (u/s au quartier), élasticité ε, cadence d'un artisan (u/s), coût de base de l'équipement (€, ×1,15 par niveau), déblocage.
+Créneaux : part des visites du jour (matin, midi, après-midi, soir). Jours : lun → dim. α = poids de la qualité, β = sensibilité au prix, patience = attente tolérée avant de partir. Panier : produit — probabilité d'achat × quantité.
 
-### `boulangerie` — Boulangerie « La Fournée » (disponible au départ)
+| id | groupe | créneaux | jours | α | β | patience | panier |
+|---|---|---|---|---|---|---|---|
+| `habitants` | Habitants | 0,5 · 0,15 · 0,15 · 0,2 | 1 · 1 · 1 · 1 · 1 · 1,3 · 1,2 | 1 | 2 | moyenne | baguette 0,8 × 1,5 ; campagne 0,15 ; croissant 0,2 × 2 ; pain_choc 0,15 × 2 ; cookie 0,05 ; tarte 0,02 ; eclair 0,03 ; galette 0,1 |
+| `actifs` | Actifs pressés | 0,3 · 0,6 · 0,05 · 0,05 | 1 · 1 · 1 · 1 · 1 · 0,2 · 0 | 0,8 | 1,5 | faible | sandwich 0,6 ; baguette 0,2 ; cookie 0,3 ; croissant 0,2 ; pain_choc 0,15 ; eclair 0,1 |
+| `familles` | Familles | 0,4 · 0,1 · 0,4 · 0,1 | 0,5 · 0,5 · 0,8 · 0,5 · 0,6 · 1,6 · 1,8 | 1 | 1,8 | moyenne | croissant 0,5 × 4 ; pain_choc 0,4 × 3 ; baguette 0,5 × 2 ; cookie 0,3 × 2 ; tarte 0,15 ; eclair 0,1 × 2 ; gateau 0,03 ; galette 0,3 |
+| `gourmets` | Gourmets | 0,2 · 0,2 · 0,5 · 0,1 | 0,6 · 0,8 · 0,9 · 0,9 · 1 · 1,4 · 1,3 | 2,2 | 0,8 | grande | eclair 0,5 × 2 ; macarons 0,3 ; tarte 0,2 ; croissant 0,3 × 2 ; campagne 0,3 ; gateau 0,05 ; galette 0,2 |
+| `etudiants` | Étudiants | 0,2 · 0,5 · 0,25 · 0,05 | 1 · 1 · 1 · 1 · 1 · 0,4 · 0,2 | 0,6 | 2,6 | moyenne | cookie 0,5 × 2 ; sandwich 0,4 ; pain_choc 0,3 ; croissant 0,2 |
 
-| id | nom | coût | prix | marché | ε | cadence | équip. | déblocage |
-|---|---|---|---|---|---|---|---|---|
-| `cookies` | Cookies maison | 0,3 | 1,5 | 2 | 1,6 | 0,5 | 10 | départ |
-| `croissants` | Croissants | 0,4 | 1,2 | 4 | 1,8 | 0,8 | 60 | recherche `viennoiserie` |
-| `pain` | Pain au levain | 0,5 | 2 | 6 | 1,4 | 1,2 | 400 | ère 2 |
-| `gateaux` | Gâteaux de fête | 6 | 30 | 0,4 | 1,2 | 0,1 | 3 000 | recherche `patisserie_fine` |
-| `chocolats` | Chocolats fins | 8 | 45 | 0,5 | 1,1 | 0,12 | 40 000 | ère 3 |
-| `traiteur` | Plateaux traiteur | 30 | 150 | 0,3 | 1,3 | 0,05 | 500 000 | recherche `traiteur` |
+Patience : faible = repart au-delà de 100 % de la capacité de service du créneau, moyenne 120 %, grande 150 %.
 
-Concurrents : Boulangerie Martin (force 0,6), Pâtisserie du Marché (1), Pains & Co (1,5).
+### Choix de la boutique
 
-### `applis` — Studio d'applis « Pixel Garage » (renommée totale ≥ 10)
+Pour chaque groupe, dans un quartier, chaque boutique b (la tienne et les concurrents) a un score :
 
-| id | nom | coût | prix | marché | ε | cadence | équip. | déblocage |
-|---|---|---|---|---|---|---|---|---|
-| `appli` | Petite appli mobile | 0,05 | 3 | 0,8 | 1,5 | 0,2 | 25 | départ |
-| `site` | Site vitrine | 0,5 | 40 | 0,08 | 1,2 | 0,03 | 150 | recherche `web` |
-| `jeu` | Jeu mobile | 0,1 | 5 | 2 | 1,7 | 0,4 | 1 500 | ère 2 |
-| `saas` | Logiciel en ligne | 2 | 120 | 0,06 | 1 | 0,02 | 20 000 | recherche `cloud` |
-| `ia` | Assistant IA | 10 | 600 | 0,02 | 0,9 | 0,006 | 300 000 | ère 3 |
-| `plateforme` | Plateforme | 1 | 25 | 1 | 1,3 | 0,2 | 4 000 000 | recherche `plateforme` |
+`U_b = α × qualité_b − β × ln(indicePrix_b) + 1,5 × (réputation_b − 50) / 50 + marketing_b + 0,5 × fidélité_b`
 
-Fraîcheur : chaque ligne perd 1 % de fraîcheur toutes les 18 s (minimum 0,2). Attrait × fraîcheur. Mise à jour : `5 × (rang de la ligne + 1)² × 3^(ère − 1)` idées, remet à 1.
-Concurrents : Appsolu (0,6), Codeurs Associés (1), MégaSoft (1,5).
+et une option « ailleurs » de score 0. Part de la boutique : `exp(U_b) / (1 + Σ exp(U))`.
+`qualité_b` et `indicePrix_b` (prix / prix de référence) sont des moyennes pondérées par le panier du groupe, sur les produits proposés ; un produit du panier non proposé compte qualité 0,3.
 
-### `mode` — Atelier de mode « Fil d'Or » (renommée totale ≥ 50)
+### Achats
 
-| id | nom | coût | prix | marché | ε | cadence | équip. | déblocage |
-|---|---|---|---|---|---|---|---|---|
-| `tshirts` | T-shirts imprimés | 2 | 12 | 1 | 1,5 | 0,3 | 30 | départ |
-| `robes` | Robes | 15 | 70 | 0,2 | 1,3 | 0,08 | 300 | recherche `patronage` |
-| `sacs` | Sacs en cuir | 25 | 150 | 0,12 | 1,1 | 0,05 | 3 000 | ère 2 |
-| `sneakers` | Baskets | 20 | 110 | 0,4 | 1,4 | 0,1 | 30 000 | recherche `semelles` |
-| `couture` | Haute couture | 400 | 3 000 | 0,01 | 0,8 | 0,003 | 500 000 | ère 3 |
-| `parfum` | Parfum | 5 | 80 | 0,8 | 1,2 | 0,2 | 5 000 000 | recherche `parfumerie` |
+Chaque client de la boutique parcourt son panier : il achète un produit avec la probabilité `p × (prix / référence)^(−0,8 × β)` (au plus 1), pour la quantité indiquée. Produit épuisé : 40 % prennent un autre produit du même métier encore disponible, sinon il repart sans (« rupture »).
 
-Saisons : toutes les 15 min de jeu, la graine choisit parmi les lignes débloquées une ligne « tendance » (×2,5) et une autre « démodée » (×0,6) ; avec une seule ligne, elle est tendance.
-Concurrents : Maison Clément (0,6), Urban Thread (1), Luxe & Cie (1,5).
+### Satisfaction et réputation
 
-## 4. Rôles
+Satisfaction d'un client : `70 + 50 × (qualité moyenne achetée − 0,85) − 25 si rupture − 20 s'il a attendu − 30 × max(0, indicePrix − 1,2)`, bornée 0–100. Réputation de départ 50 ; chaque jour avec au moins 10 clients, elle se rapproche de 5 % de la satisfaction moyenne du jour.
+Fidélité (0–1) : +0,01 par jour où la satisfaction moyenne dépasse 70, −0,02 sous 50.
 
-| id | nom | salaire (€/s) | frais de recrutement (×1,07^n) | effet | ère |
+### Service
+
+Capacité d'un créneau : `Σ vendeurs présents × 30 clients/h × heures du créneau × (0,8 + 0,1 × niveau) × caisse`. Le fondateur compte s'il a des heures de vente. Les clients au-delà de la capacité attendent (satisfaction −20) jusqu'au seuil de patience, puis repartent.
+
+## 7. Quartiers
+
+Visiteurs de base par jour (avant jour, créneau, saison, météo, bruit).
+
+| id | quartier | habitants | actifs | familles | gourmets | étudiants | loyer/mois | pas-de-porte | concurrents |
+|---|---|---|---|---|---|---|---|---|---|
+| `marche` | Marché du centre (étal) | 90 | 0 | 40 | 15 | 0 | — | — | fournil_marche |
+| `tilleuls` | Les Tilleuls (résidentiel) | 260 | 30 | 120 | 25 | 20 | 1 400 | 25 000 | martin |
+| `centre` | Centre-ville | 200 | 220 | 120 | 80 | 60 | 3 200 | 60 000 | patisserie_marche, pains_co |
+| `affaires` | Quartier d'affaires | 40 | 480 | 0 | 60 | 0 | 3 800 | 70 000 | pains_co, snack_express |
+| `campus` | Campus | 80 | 40 | 0 | 0 | 420 | 1 600 | 30 000 | superette |
+| `gare` | Gare | 100 | 260 | 60 | 30 | 120 | 3 000 | 55 000 | relais_gare, pains_co |
+
+Ouvrir une boutique : pas-de-porte + dépôt de garantie (3 mois de loyer, rendu à la fermeture). Le loyer est dû le 1er de chaque mois.
+
+## 8. Concurrents
+
+| id | nom | style | qualité | indice de prix | réputation | métiers | ouverture |
+|---|---|---|---|---|---|---|---|
+| `fournil_marche` | Le Fournil du marché | artisan | 0,8 | 1 | 55 | pain, pâtisserie | marché, mercredi et samedi |
+| `martin` | Boulangerie Martin | pas chère | 0,7 | 0,9 | 55 | pain, pâtisserie | 6 j/7 |
+| `patisserie_marche` | Pâtisserie du Marché | haut de gamme | 1,1 | 1,35 | 65 | pâtisserie | 6 j/7 |
+| `pains_co` | Pains & Co | chaîne | 0,75 | 0,95 | 50 | pain, pâtisserie | 7 j/7 |
+| `snack_express` | Snack Express | snack | 0,6 | 0,85 | 45 | pain | lun–ven |
+| `superette` | Supérette du campus | supermarché | 0,5 | 0,75 | 40 | pain, pâtisserie | 7 j/7 |
+| `relais_gare` | Relais Gare | chaîne | 0,65 | 1,1 | 45 | pain, pâtisserie | 7 j/7 |
+
+Un concurrent ne vend qu'à ses métiers (une pâtisserie n'attire pas les acheteurs de baguette). Chaque 1er du mois, il compare sa part de marché à celle du mois précédent : en baisse de plus de 10 %, il baisse son indice de prix de 0,05 (minimum 0,7) ou lance une promotion (indice −0,15 pendant 14 jours) ; en hausse, il remonte de 0,03 (maximum son indice de départ + 0,2). Si sa part reste sous 5 % trois mois de suite, il ferme (un concurrent fermé est remplacé 6 mois plus tard, 50 % de chances).
+
+## 9. Équipe
+
+### Métiers et salaires bruts mensuels (35 h) par niveau
+
+| id | métier | N1 | N2 | N3 | N4 | N5 | étape |
+|---|---|---|---|---|---|---|---|
+| `boulanger` | Boulanger | 1 750 | 1 900 | 2 100 | 2 400 | 2 800 | 2 |
+| `patissier` | Pâtissier | 1 800 | 2 000 | 2 200 | 2 500 | 2 900 | 2 |
+| `vendeur` | Vendeur | 1 700 | 1 800 | 1 950 | 2 150 | 2 400 | 2 |
+| `apprenti` | Apprenti | 900 | — | — | — | — | 2 |
+| `livreur` | Livreur | 1 850 | 1 950 | 2 050 | 2 200 | 2 400 | 3 |
+| `gerant` | Gérant | 2 900 | 3 300 | 3 800 | 4 400 | 5 000 | 3 |
+
+- Charges patronales : +45 %. Coût compté chaque jour : `salaire × 1,45 / 30` (affiché par mois).
+- 7 h par jour de présence, deux jours de repos par semaine (réglables, dimanche et lundi par défaut). Heures au-delà de 7 h : payées 25 % de plus, moral −2 par heure.
+- Apprenti : produit dans les deux métiers au niveau 1, expérience ×2 ; après 12 mois, devient boulanger ou pâtissier niveau 2 (au choix).
+- Période d'essai 30 jours : renvoi gratuit ; ensuite indemnité d'un mois de salaire brut.
+- Vitesse : tirée entre 0,8 et 1,2 à la création du candidat.
+
+### Traits (0 à 2 par personne)
+
+| id | trait | effet |
+|---|---|---|
+| `matinal` | Matinal | production +10 % |
+| `perfectionniste` | Perfectionniste | compte un niveau de plus pour la qualité, vitesse −10 % |
+| `rapide` | Rapide | vitesse +15 % |
+| `souriant` | Souriant | vendeur : satisfaction de ses clients +5 |
+| `fiable` | Fiable | jamais malade, risque de démission ÷2 |
+| `ambitieux` | Ambitieux | expérience ×1,5 ; demande une augmentation tous les 6 mois |
+| `raleur` | Râleur | moral des collègues −0,2 par jour |
+| `apprenant` | Apprenant | expérience ×2 |
+| `polyvalent` | Polyvalent | pas de pénalité dans l'autre métier de production |
+| `fragile` | Fragile | maladies ×2 |
+| `loyal` | Loyal | moral jamais sous 40 |
+
+### Moral, maladie, départs
+
+- Moral de départ 70. Par jour : −2 par heure supplémentaire ; +0,5 sans heure supplémentaire (jusqu'à 80) ; −10 une fois quand une demande d'augmentation est refusée ; +8 quand elle est acceptée ; −0,2 par collègue râleur.
+- Moral < 30 : vitesse ×0,8. Démission : probabilité par jour `max(0, (30 − moral) / 30) × 3 %`, avec un préavis de 14 jours.
+- Maladie : 0,3 % par jour, durée 1 à 5 jours (salaire maintenu).
+- En passant un niveau, l'employé demande le salaire de son nouveau niveau ; refuser coûte du moral.
+
+### Candidats
+
+4 candidats chaque lundi (à partir de l'étape 2), valables 7 jours. Métier tiré parmi ceux de l'étape ; niveau : 1 (40 %), 2 (35 %), 3 (20 %), 4 (5 %) ; 0 à 2 traits. Prénoms et noms tirés des listes du contenu (40 prénoms, 40 noms).
+
+## 10. Équipement
+
+| id | équipement | catégorie | prix | effet | étape |
 |---|---|---|---|---|---|
-| `artisan` | Artisan | 0,1 × 3^(ère−1) | 15 | cadence du produit sur sa ligne | 1 |
-| `chercheur` | Chercheur | 0,4 × 3^(ère−1) | 60 | 0,1 idée/s | 1 |
-| `commercial` | Commercial | 0,3 × 3^(ère−1) | 80 | +5 % d'attrait, toutes lignes | 1 |
-| `manager` | Manager | 5 × 3^(ère−2) | 5 000 | une automatisation | 2 |
+| `four_domestique` | Four de cuisine | four | — | 150 places/jour | départ |
+| `four_ventile` | Four ventilé pro | four | 2 500 | 600 places/jour | 1 |
+| `four_sole` | Four à sole | four | 9 000 | 1 800 places/jour, qualité pain ×1,05 | 2 |
+| `four_rotatif` | Four rotatif | four | 25 000 | 5 000 places/jour | 3 |
+| `petrin` | Pétrin | pétrin | 1 800 | temps de travail pain ×0,85 | 1 |
+| `petrin_batteur` | Pétrin-batteur | pétrin | 4 500 | temps pain ×0,85, pâtisserie ×0,9 | 2 |
+| `laminoir` | Laminoir | laminoir | 3 500 | temps croissant, pain au chocolat, plateau ×0,75 | 2 |
+| `vitrine` | Vitrine | vitrine | 1 200 | qualité perçue ×1,05 | 2 |
+| `vitrine_froide` | Vitrine réfrigérée | vitrine | 4 000 | qualité perçue ×1,1 ; pâtisseries +1 jour de conservation | 2 |
+| `chambre_froide` | Chambre froide | froid | 6 000 | +1 jour de conservation pour tout ; crème, lait, fruits 14 j | 2 |
+| `caisse_rapide` | Caisse rapide | caisse | 900 | service ×1,2 | 2 |
+| `logiciel` | Logiciel de caisse | logiciel | 800 | historique des ventes et plan de production suggéré | 2 |
 
-Les artisans sont comptés par ligne (le compteur n de leurs frais est le nombre total d'artisans). Licencier : gratuit, pas de remboursement.
+Un seul équipement par catégorie (le nouveau remplace l'ancien, revendu 30 % de son prix). Un équipement s'installe dans une boutique (ou au laboratoire, étape 3).
 
-Automatisations (une par manager, activables dans l'onglet Équipe) :
-- `auto_prix` : chaque seconde, règle le prix de chaque ligne pour que la demande égale la capacité (borné 25–400 %, arrondi au pas de 5 %).
-- `auto_equipement` : chaque seconde, achète le niveau d'équipement le moins cher s'il coûte moins de 10 % de la trésorerie.
-- `auto_recrutement` : chaque seconde, recrute un artisan sur la ligne où la demande dépasse le plus la capacité, si les frais coûtent moins de 10 % de la trésorerie et qu'il reste de la place.
-- `auto_recherche` : achète la recherche disponible la moins chère.
-- `auto_mises_a_jour` (applis) : met à jour une ligne quand sa fraîcheur passe sous 0,5, si les idées suffisent.
+## 11. Marketing
 
-## 5. Locaux
+| id | action | prix | effet |
+|---|---|---|---|
+| `flyers` | Flyers | 80 | marketing +0,3 dans le quartier pendant 14 jours |
+| `journal` | Annonce dans le journal local | 600 | +0,4 pendant 7 jours |
+| `panneau` | Panneau publicitaire | 300 / mois | +0,2 tant qu'il est payé |
+| `reseaux` | Réseaux sociaux | 1 h de gestion du fondateur par jour | +0,15 pour gourmets et étudiants tant qu'il est tenu |
+| `degustation` | Dégustation gratuite | 30 produits offerts | réputation +3 |
+| `fidelite` | Carte de fidélité | 200 puis 3 % du chiffre d'affaires | fidélité ×2 dans le score |
 
-| id | nom | places | loyer (€/s) | prix | condition |
+## 12. Étapes
+
+- **Étape 2 « La boutique »** : choisir un quartier (§7), payer pas-de-porte + dépôt. Condition : avoir vendu sur au moins 8 jours de marché. L'étal s'arrête.
+- **Étape 3 « La petite entreprise »** : « Créer une société » (1 500 €), condition : chiffre d'affaires ≥ 20 000 € sur le dernier mois complet et au moins 3 employés. Débloque : 2e et 3e boutiques, le **laboratoire central** (40 000 €, loyer 1 200 €/mois : la production se fait au laboratoire et doit être livrée, 1 livreur pour 2 boutiques ; sans livreur, une boutique n'est pas livrée), les **gérants** (une boutique où le fondateur ne travaille pas doit avoir un gérant ; il applique le plan suggéré, avec une erreur de ±(30 % − 5 % × niveau)), les contrats d'entreprise, les investisseurs.
+- **Contrats d'entreprise** (étape 3) : chaque 1er du mois, 0 à 2 offres. Un contrat : client (hôtel, café, entreprise), produit, quantité par jour ouvré, prix unitaire (0,8 à 1 × référence), durée 3 mois, pénalité 2 × la valeur d'une livraison manquée. Exemples nommés : Hôtel Bellevue (croissants 60/jour), Café des Arts (cookies 40/jour), Cabinet Durand (plateaux 2/jour), Lycée Victor-Hugo (pains au chocolat 120/jour en période scolaire).
+
+## 13. Argent
+
+| id | financement | montant | taux annuel | durée | condition |
 |---|---|---|---|---|---|
-| `garage` | Garage | 4 | 0 | — | départ |
-| `atelier` | Petit atelier | 12 | 1 | 1 500 | recherche `bail_commercial` |
-| `boutique` | Boutique en ville | 30 | 8 | 40 000 | ère 2 |
-| `entrepot` | Boutique + entrepôt | 80 | 40 | 800 000 | ère 2, recherche `logistique` |
-| `usine` | Usine régionale | 250 | 200 | 20 000 000 | ère 3 |
-| `siege` | Siège et usine | 800 | 1 000 | 500 000 000 | ère 3, recherche `siege_social` |
+| `pret_honneur` | Prêt d'honneur | 8 000 | 0 % | 36 mois | étape 1, une fois |
+| `pret_creation` | Prêt de création | jusqu'à 4 × la trésorerie au moment de la demande, 80 000 max | 4,5 % | 60 mois | au passage à l'étape 2 |
+| `pret_equipement` | Prêt d'équipement | jusqu'à 30 000 | 5 % | 48 mois | étape 2+, résultat moyen des 3 derniers mois > 0 |
+| `pret_developpement` | Prêt de développement | jusqu'à 200 000 | 5,5 % | 84 mois | étape 3, mensualité ≤ 30 % de la marge mensuelle moyenne |
 
-## 6. Passages d'ère
+- Mensualité d'annuité : `M = C × t / (1 − (1 + t)^−n)` avec t = taux/12 ; prélevée le 1er du mois.
+- Assurance : 60 €/mois (étape 2), 150 €/mois par boutique (étape 3). Expert-comptable (optionnel, étape 2) : 150 €/mois, gestion du fondateur −3 h/semaine.
+- Gestion administrative : `0,5 + 0,2 × employés` heures par jour, faite par le fondateur (heures de gestion) ou le comptable ; les heures non faites s'accumulent ; au-delà de 20 h en retard, amende de 300 € et retard remis à 0.
+- Impôt sur les bénéfices : 25 % du résultat positif de l'année civile écoulée, le 1er janvier.
+- Investisseurs (étape 3) : `valorisation = max(0, 36 × résultat mensuel moyen des 3 derniers mois) + trésorerie − dettes`. Business angel : 15 % de l'entreprise contre valorisation × 0,15 (condition valorisation ≥ 150 000) ; fonds régional : 25 % contre valorisation × 0,25 (condition valorisation ≥ 600 000, après l'angel). La part détenue servira à la revente (jalon 2).
+- **Faillite** : 30 jours de suite sous le découvert autorisé → **procédure de sauvegarde** proposée : mensualités suspendues 6 mois puis majorées de 10 %, réputation −15, découvert remis à zéro par un apport de la banque égal au dépassement. Seconde fois → **liquidation** : la partie recommence à l'étape 1 avec 1 000 €, le fondateur garde ses compétences, et le succès « Phénix » devient accessible.
 
-- **Ère 2 « Boutique »** : action « Ouvrir une boutique en ville », 10 000 €, exige les locaux `atelier` et la recherche `gestion`.
-- **Ère 3 « PME »** : action « Devenir une PME », 1 000 000 €, exige la recherche `structuration` et les locaux `boutique` ou mieux.
+## 14. Événements
 
-## 7. Campagnes de marketing
+Un événement possible chaque matin (probabilité 12 %, au plus un tous les 4 jours ; étape 1 : seulement ceux marqués « 1 »). Choix avec leurs effets.
 
-Une par secteur, niveau L : coût `50 × 3^L × 2^(ère−1)` €, attrait × (1 + 0,25 × L). Niveau maximum : 3 en ère 1, 8 en ère 2, 15 en ère 3.
-
-## 8. Qualité (recettes)
-
-Par ligne, niveau q : coût `2 × 1,6^q × (rang de la ligne + 1)` idées ; attrait × (1 + 0,15 × q). Maximum : 5 en ère 1, 15 en ère 2, 30 en ère 3.
-
-## 9. Recherches
-
-Coût en idées. « tous » = tous secteurs.
-
-| id | nom | coût | secteur | prérequis | effet |
-|---|---|---|---|---|---|
-| `organisation` | Organisation du travail | 5 | tous | — | cadence des artisans ×1,25 |
-| `bail_commercial` | Bail commercial | 12 | tous | — | débloque le Petit atelier |
-| `fournisseurs` | Négocier avec les fournisseurs | 20 | tous | organisation | coûts unitaires ×0,9 |
-| `bouche_a_oreille` | Bouche-à-oreille | 35 | tous | — | cible de réputation +10 |
-| `gestion` | Bases de la gestion | 60 | tous | bail_commercial | permet d'ouvrir une boutique |
-| `formation` | Formation | 100 | tous | organisation | cadence des artisans ×1,5 |
-| `comptabilite` | Comptabilité | 150 | tous | gestion | loyers ×0,8 |
-| `vitrine` | Belle vitrine | 250 | tous | gestion | attrait ×1,2 |
-| `logistique` | Logistique | 800 | tous | ère 2 | débloque Boutique + entrepôt |
-| `management` | Management | 1 200 | tous | ère 2 | managers : frais ×0,5 |
-| `fidelite` | Carte de fidélité | 2 000 | tous | ère 2 | cible de réputation +10 |
-| `lean` | Production allégée | 4 000 | tous | formation, ère 2 | coûts unitaires ×0,85 |
-| `marketing_digital` | Marketing numérique | 8 000 | tous | ère 2 | campagnes : effet 0,25 → 0,35 par niveau |
-| `gerant` | Gérant de confiance | 12 000 | tous | management | absence plafonnée à 24 h |
-| `structuration` | Structuration | 25 000 | tous | management | permet de devenir une PME |
-| `robotisation` | Robotisation | 60 000 | tous | lean, ère 3 | cadence des artisans ×2 |
-| `rd_avancee` | R&D avancée | 100 000 | tous | ère 3 | idées ×2 |
-| `siege_social` | Siège social | 250 000 | tous | ère 3 | débloque Siège et usine |
-| `marque_forte` | Marque forte | 500 000 | tous | vitrine, ère 3 | attrait ×1,5 |
-| `export` | Export | 1 000 000 | tous | ère 3 | marché ×1,5 |
-| `viennoiserie` | Viennoiserie | 10 | boulangerie | — | débloque Croissants |
-| `four_pro` | Four professionnel | 300 | boulangerie | viennoiserie | cadence ×1,5 en boulangerie |
-| `patisserie_fine` | Pâtisserie fine | 1 500 | boulangerie | ère 2 | débloque Gâteaux de fête |
-| `levain` | Levain maison | 6 000 | boulangerie | ère 2 | Pain au levain : attrait ×1,5 |
-| `traiteur` | Service traiteur | 150 000 | boulangerie | ère 3 | débloque Plateaux traiteur |
-| `web` | Développement web | 10 | applis | — | débloque Site vitrine |
-| `agile` | Méthodes agiles | 300 | applis | web | fraîcheur perdue 2× moins vite |
-| `cloud` | Cloud | 1 500 | applis | ère 2 | débloque Logiciel en ligne |
-| `app_store` | Mise en avant sur les stores | 6 000 | applis | ère 2 | attrait ×1,5 en applis |
-| `plateforme` | Effet plateforme | 150 000 | applis | ère 3 | débloque Plateforme |
-| `patronage` | Patronage | 10 | mode | — | débloque Robes |
-| `bureau_style` | Bureau de style | 300 | mode | patronage | montre la tendance de la saison suivante, tendance ×3 au lieu de ×2,5 |
-| `semelles` | Semelles techniques | 1 500 | mode | ère 2 | débloque Baskets |
-| `defiles` | Défilés | 6 000 | mode | ère 2 | attrait ×1,5 en mode |
-| `parfumerie` | Parfumerie | 150 000 | mode | ère 3 | débloque Parfum |
-
-## 10. Emprunts (ère 2)
-
-| id | nom | montant | intérêt (par seconde, du capital) |
+| id | titre | étape | choix |
 |---|---|---|---|
-| `pret_honneur` | Prêt d'honneur | 5 000 | 0 |
-| `pret_10k` | Prêt bancaire | 10 000 | 0,00002 |
-| `pret_100k` | Prêt professionnel | 100 000 | 0,00002 |
-| `pret_1m` | Crédit d'investissement | 1 000 000 | 0,000015 (ère 3) |
-| `pret_10m` | Financement structuré | 10 000 000 | 0,00001 (ère 3) |
-
-Chaque offre une fois par entreprise ; remboursement total à tout moment si la trésorerie suffit.
-
-## 11. Levées de fonds (ère 3)
-
-| id | nom | part cédée | condition |
-|---|---|---|---|
-| `amorcage` | Amorçage | 10 % | valorisation ≥ 1 M€ |
-| `serie_a` | Série A | 15 % | amorçage fait, valorisation ≥ 5 M€ |
-| `serie_b` | Série B | 20 % | série A faite, valorisation ≥ 25 M€ |
-
-Argent reçu : valorisation × part × 1,2. La part détenue est multipliée par (1 − part cédée).
-
-## 12. Rachat de concurrents (ère 3)
-
-Prix : `force × 2 000 000 × (1 + rachats déjà faits)` €. Le concurrent disparaît pour cette entreprise ; la réputation gagne 5.
-
-## 13. Revente et talents
-
-- Condition : ère 3 et valorisation ≥ 10 M€.
-- Renommée : `floor(10 × (valorisation × partDétenue / 10⁷)^0,4)`.
-- Bonus permanent : recettes × (1 + 0,02 × renommée totale gagnée).
-- Talents (coût en renommée = `base × 2^niveau`) :
-
-| id | nom | base | max | effet par niveau |
-|---|---|---|---|---|
-| `charisme` | Charisme | 3 | — | attrait ×1,1 |
-| `gestionnaire` | Gestionnaire | 3 | 10 | salaires ×0,95 |
-| `inventif` | Inventif | 4 | — | idées ×1,2 |
-| `capital` | Capital de départ | 5 | 10 | trésorerie de départ ×10 |
-| `reseau` | Carnet d'adresses | 6 | 10 | concurrents ×0,95 |
-| `negociateur` | Négociateur | 6 | 10 | coûts unitaires ×0,95 |
-| `recruteur` | Recruteur | 4 | 10 | frais de recrutement ×0,9 |
-| `notoriete` | Notoriété | 5 | 5 | réputation de départ +10 |
-| `patience` | Patience | 8 | 4 | absence +4 h |
-| `visionnaire` | Visionnaire | 20 | 3 | garde les N premières recherches achetées (dans l'ordre) à la revente |
-
-## 14. Événements (ère 2+)
-
-Intervalle 4–8 min, durée de vie 2 min. Montants « M » = `max(10, recettes/s × 300)` ; « I » = `max(5, idées/s × 300)`.
-
-| id | titre | secteur | choix |
-|---|---|---|---|
-| `critique` | Un critique passe | tous | Offrir la dégustation (−0,2 M, réputation +8) · L'ignorer (rien) |
-| `influenceur` | Une influenceuse vous contacte | tous | Partenariat payant (−0,5 M, attrait ×1,5 pendant 10 min) · Refuser (rien) |
-| `greve` | Grogne dans l'équipe | tous | Augmenter les salaires (salaires ×1,1 pendant 30 min, rien d'autre) · Tenir bon (production ×0,7 pendant 5 min) |
-| `panne` | Une machine tombe en panne | tous | Réparer en urgence (−0,3 M) · Attendre le technicien (production ×0,5 pendant 5 min) |
-| `commande` | Grosse commande d'un hôtel | tous | Accepter (+1 M, production ×0,8 pendant 5 min) · Décliner (rien) |
-| `fisc` | Contrôle fiscal | tous | Payer un expert (−0,3 M) · Se débrouiller (50 % : rien ; 50 % : −1 M) |
-| `prix_casses` | Un concurrent casse ses prix | tous | Suivre (prix de toutes les lignes ×0,9) · Miser sur la qualité (−I, réputation +3) · Ignorer (attrait ×0,8 pendant 10 min) |
-| `salon` | Salon professionnel | tous | Prendre un stand (−0,4 M, attrait ×1,3 pendant 15 min) · Visiter seulement (+0,5 I) |
-| `stagiaire` | Un stagiaire brillant | tous | L'embaucher (+1 I) · Le recommander ailleurs (réputation +2) |
-| `subvention` | Subvention régionale | tous (ère 3) | Monter le dossier (−0,5 I, +2 M) · Pas le temps (rien) |
-| `rachat` | Offre de rachat hostile | tous (ère 3) | Refuser poliment (réputation +2) · Négocier (+0,5 M, part détenue −2 %) |
-| `viral` | Une vidéo devient virale | tous | En profiter (attrait ×2 pendant 5 min) |
-| `fournisseur` | Fournisseur en faillite | tous | Changer en urgence (coûts unitaires ×1,2 pendant 10 min) · Racheter son stock (−0,4 M) |
-| `canicule` | Canicule | boulangerie | Glaces en vitrine (+0,5 M) · Fermer l'après-midi (production ×0,7 pendant 10 min, réputation +2) |
-| `guide` | Le guide gastronomique | boulangerie | Concourir (−0,3 M, 60 % : réputation +10 et attrait ×1,3 pendant 30 min) · Passer (rien) |
-| `bug` | Bug critique en production | applis | Corriger tout de suite (−0,5 I) · Plus tard (fraîcheur de toutes les lignes −30 %) |
-| `fuite` | Fuite de données | applis | Communiquer franchement (réputation −3) · Étouffer l'affaire (40 % : rien ; 60 % : réputation −15) |
-| `hackathon` | Hackathon | applis | Participer (+1 I, −0,1 M) · Sponsoriser (−0,3 M, réputation +4) |
-| `defile` | Invitation à un défilé | mode | Présenter une collection (−0,5 M, attrait ×1,6 pendant 15 min) · Y assister (+0,3 I) |
-| `contrefacon` | Contrefaçons repérées | mode | Attaquer en justice (−0,5 M, réputation +3) · Laisser faire (attrait ×0,85 pendant 20 min) |
-| `star` | Une star porte vos créations | mode | La remercier publiquement (attrait ×2 pendant 10 min) |
+| `commande_mariage` | Commande pour un mariage | 1 (gâteau requis) | Accepter : livrer 4 gâteaux dans 5 jours pour 300 € (pénalité 150 € et réputation −10 si non livrés) · Refuser |
+| `voisine` | Votre voisine adore vos cookies | 1 | Lui en offrir (−5 cookies, réputation +2) · La remercier |
+| `pluie_marche` | Orage annoncé sur le marché | 1 | Rester (visiteurs ×0,5 aujourd'hui) · Ne pas venir (jour de marché sauté, rien à payer) |
+| `farine_promo` | Promotion du grossiste | 1 | Acheter 100 kg de farine à 0,60 €/kg (livrés dans 2 jours) · Passer |
+| `critique` | Un critique gastronomique | 2 | L'accueillir comme les autres (réputation ± 10 selon la qualité moyenne : +10 si ≥ 7/10, −10 si < 5) · Lui offrir la dégustation (−40 €, ±10 calculé avec qualité +1) |
+| `hygiene` | Inspection d'hygiène | 2 | Subir l'inspection (amende 500 € si pas de chambre froide et plus de 3 produits jetés hier, sinon rien) |
+| `panne_four` | Panne du four | 2 | Réparation express (−600 €) · Attendre le technicien (capacité du four ×0,3 pendant 3 jours) |
+| `greve` | Grève des transports | 2 | Subir (actifs ×0,5 pendant 3 jours) |
+| `canicule` | Canicule | 2 (été) | Vendre des boissons fraîches (−150 €, +4 €/client du midi pendant 5 jours) · Ne rien faire |
+| `fete_quartier` | Fête de quartier | 2 | Tenir un stand (−200 €, visiteurs ×1,5 samedi prochain, fondateur +4 h ce jour-là) · Passer |
+| `promo_concurrent` | Un concurrent casse les prix | 2 | Suivre (tes prix ×0,9 pendant 14 jours) · Faire une dégustation (−30 produits, réputation +3) · Ignorer |
+| `nouveau_concurrent` | Une chaîne ouvre près de chez vous | 2 | Subir (ajoute Pains & Co dans ton quartier s'il n'y est pas) |
+| `travaux` | Travaux dans la rue | 2 | Demander une indemnité (+800 €, visiteurs ×0,7 pendant 14 jours) · Rien (visiteurs ×0,7 pendant 14 jours) |
+| `vol` | Vol dans la caisse | 2 | Porter plainte (−la recette d'hier × 0,1) · Installer une caméra (−400 €, plus de vol) |
+| `coupure` | Coupure de courant | 2 | Fermer l'après-midi (créneaux après-midi et soir fermés aujourd'hui) · Louer un groupe électrogène (−250 €) |
+| `tournage` | Tournage d'un film | 2 | Accepter (+1 000 €, boutique fermée demain) · Refuser |
+| `avis_negatif` | Un avis très négatif en ligne | 2 | Répondre poliment (réputation −2) · Ignorer (réputation −6) · Répondre sèchement (réputation −12) |
+| `stagiaire` | Un stagiaire motivé | 2 | Le prendre 2 mois (vendeur niveau 1 gratuit pendant 60 jours) · Refuser |
+| `augmentation_generale` | L'équipe demande une augmentation | 2 (≥ 4 employés) | Accorder 3 % (salaires ×1,03, moral +10) · Refuser (moral −15) · Prime unique (−150 € par employé, moral +5) |
+| `flambee_farine` | La farine flambe | 2 | Subir (farine ×1,4 pendant 60 jours) · Acheter un stock de 500 kg au prix actuel |
+| `salon` | Salon de la boulangerie | 2 | Y aller (−300 €, fondateur absent 2 jours, une formation à −50 %) · Passer |
+| `influenceur` | Un influenceur veut venir | 2 | Accepter (−20 produits offerts, gourmets et étudiants ×1,4 pendant 10 jours) · Refuser |
+| `appel_offres` | Appel d'offres de la mairie | 3 | Répondre (60 % : contrat de 6 mois, 200 baguettes/jour à 0,9 × référence) · Passer |
+| `rachat_local` | Le local voisin est à vendre | 3 | Agrandir (−40 000 €, capacité de service ×1,5 dans cette boutique) · Passer |
+| `debauchage` | Un concurrent débauche ton meilleur employé | 3 | Le retenir (+15 % de salaire) · Le laisser partir |
 
 ## 15. Journal (missions, dans l'ordre)
 
 | n° | mission | récompense |
 |---|---|---|
-| 1 | Vendre vos premiers produits (10 ventes) | 10 € |
-| 2 | Améliorer l'équipement d'une ligne | 10 € |
-| 3 | Embaucher un artisan | 20 € |
-| 4 | Gagner 100 € au total | 2 idées |
-| 5 | Ajuster un prix | 30 € |
-| 6 | Embaucher un chercheur | 3 idées |
-| 7 | Acquérir une recherche | 50 € |
-| 8 | Lancer une campagne de marketing | 50 € |
-| 9 | Améliorer une recette | 100 € |
-| 10 | Débloquer une deuxième ligne de produits | 5 idées |
-| 11 | Atteindre 1 €/s de bénéfice | 200 € |
-| 12 | Emménager dans le Petit atelier | 10 idées |
-| 13 | Atteindre 60 de réputation | 500 € |
-| 14 | Employer 10 personnes | 20 idées |
-| 15 | Acquérir Bases de la gestion | 1 000 € |
-| 16 | Gagner 10 000 € au total | 50 idées |
-| 17 | Ouvrir une boutique en ville (ère 2) | 2 000 € |
-| 18 | Embaucher un manager | 200 idées |
-| 19 | Activer une automatisation | 5 000 € |
-| 20 | Répondre à 3 événements | 300 idées |
-| 21 | Emménager dans la Boutique en ville | 10 000 € |
-| 22 | Atteindre 100 €/s de bénéfice | 500 idées |
-| 23 | Contracter un emprunt | 20 000 € |
-| 24 | Posséder 4 lignes de produits | 1 000 idées |
-| 25 | Employer 50 personnes | 50 000 € |
-| 26 | Acquérir Management | 2 000 idées |
-| 27 | Gagner 1 000 000 € au total | 5 000 idées |
-| 28 | Acquérir Structuration | 200 000 € |
-| 29 | Devenir une PME (ère 3) | 10 000 idées |
-| 30 | Réaliser une levée de fonds | 500 000 € |
-| 31 | Racheter un concurrent | 30 000 idées |
-| 32 | Atteindre une valorisation de 10 M€ | 1 000 000 € |
-| 33 | Revendre votre entreprise | 2 renommée |
-| 34 | Acheter un talent | 2 renommée |
-| 35 | Atteindre l'ère 3 en moins de 3 h | 3 renommée |
-| 36 | Fonder un Studio d'applis | 5 renommée |
-| 37 | Revendre 5 entreprises | 10 renommée |
-| 38 | Fonder un Atelier de mode | 10 renommée |
-| 39 | Racheter les trois concurrents d'un secteur | 15 renommée |
-| 40 | Gagner 1 milliard d'euros au total | 25 renommée |
+| 1 | Préparer votre première fournée (plan de production d'au moins 20 produits) | — |
+| 2 | Vendre au marché pour la première fois | 50 € |
+| 3 | Gagner de l'argent sur une journée de marché | — |
+| 4 | Commander des ingrédients au grossiste | 30 € |
+| 5 | Vendre 500 produits au total | 100 € |
+| 6 | Apprendre une recette | — |
+| 7 | Atteindre 60 de réputation | 100 € |
+| 8 | Acheter un équipement | — |
+| 9 | Réaliser 1 000 € de chiffre d'affaires sur un mois | 200 € |
+| 10 | Mettre de côté 8 000 € (prêt compris) | — |
+| 11 | Ouvrir votre boutique | 500 € |
+| 12 | Embaucher votre premier employé | — |
+| 13 | Passer un mois sans finir à découvert | 300 € |
+| 14 | Atteindre un mois rentable | — |
+| 15 | Monter un employé au niveau suivant | 200 € |
+| 16 | Ouvrir 6 jours sur 7 | — |
+| 17 | Proposer 6 produits différents | 300 € |
+| 18 | Atteindre 70 de réputation | — |
+| 19 | Réaliser 10 000 € de chiffre d'affaires sur un mois | 500 € |
+| 20 | Avoir 3 employés | — |
+| 21 | Atteindre 25 % de part de marché dans votre quartier | 500 € |
+| 22 | Réaliser 20 000 € de chiffre d'affaires sur un mois | — |
+| 23 | Créer votre société | 1 000 € |
+| 24 | Ouvrir une deuxième boutique | — |
+| 25 | Embaucher un gérant | 1 000 € |
+| 26 | Ouvrir le laboratoire central | — |
+| 27 | Signer un contrat d'entreprise | 2 000 € |
+| 28 | Avoir 10 employés | — |
+| 29 | Ouvrir une troisième boutique | 3 000 € |
+| 30 | Réaliser 100 000 € de chiffre d'affaires sur un mois | — |
+| 31 | Lever des fonds | — |
+| 32 | Atteindre une valorisation de 1 000 000 € | 5 000 € |
 
-Après la 40e : « Toutes les missions du jalon sont accomplies — de nouvelles arriveront avec l'ère Groupe. »
+Après la 32e : « Votre entreprise a tout d'une grande. La suite arrive avec l'étape Groupe. »
 
-## 16. Succès (+1 % de recettes chacun)
+## 16. Succès
 
 | id | nom | condition |
 |---|---|---|
 | `premiere_vente` | Premier client | 1 vente |
-| `ventes_1k` | Habitués | 1 000 ventes au total |
-| `ventes_1m` | Production de masse | 1 000 000 ventes au total |
-| `ventes_1g` | Industrie | 10⁹ ventes au total |
-| `euros_1k` | Premier millier | 1 000 € gagnés au total |
-| `euros_1m` | Millionnaire | 10⁶ € gagnés au total |
-| `euros_1g` | Milliardaire | 10⁹ € gagnés au total |
-| `euros_1t` | Fortune | 10¹² € gagnés au total |
-| `equipe_10` | Une vraie équipe | 10 employés |
-| `equipe_100` | Cent salariés | 100 employés |
-| `equipe_500` | Grande entreprise | 500 employés |
-| `reputation_90` | Adorée du public | réputation 90 |
-| `reputation_100` | Légende locale | réputation 100 |
-| `prix_max` | Produit de luxe | vendre au moins 1 u/s à 300 % du prix de référence ou plus |
-| `prix_min` | Prix cassés | avoir une ligne à 25 % |
-| `recherches_10` | Curieux | 10 recherches |
-| `recherches_all` | Encyclopédie | toutes les recherches d'un secteur et communes |
-| `qualite_20` | Excellence | une recette au niveau 20 |
-| `equip_50` | Machine de guerre | un équipement au niveau 50 |
-| `campagne_10` | Matraquage | une campagne au niveau 10 |
-| `evenements_10` | Imperturbable | 10 événements résolus |
-| `evenements_100` | Gestion de crise | 100 événements résolus |
-| `sans_dette` | Prudent | atteindre l'ère 3 sans emprunt |
-| `endette` | Effet de levier | avoir 4 emprunts en cours |
-| `rachat_3` | Monopole | racheter les trois concurrents d'un secteur |
-| `revente_1` | Serial entrepreneur | 1 revente |
-| `revente_10` | Faiseur d'empires | 10 revente |
-| `trois_secteurs` | Touche-à-tout | fonder une entreprise dans chaque secteur |
-| `absence_8h` | Ça tourne tout seul | revenir après 8 h d'absence |
-| `fraicheur` | Toujours à jour | applis : toutes les lignes au-dessus de 90 % de fraîcheur, avec au moins 3 lignes |
-| `tendance` | Dans le vent | mode : vendre 10 000 unités d'un produit tendance pendant une saison |
-| `boulanger` | Meilleur ouvrier | boulangerie : 6 lignes de produits |
+| `ventes_10k` | Pilier du quartier | 10 000 produits vendus |
+| `ventes_100k` | Institution | 100 000 produits vendus |
+| `zero_gaspi` | Zéro gaspi | une semaine (7 jours ouverts) sans produit jeté |
+| `rupture` | Victime du succès | tout vendu avant midi un jour où 200 clients sont venus |
+| `qualite_9` | Meilleur ouvrier | un produit à 9/10 de qualité |
+| `reputation_90` | Adorée du quartier | réputation 90 |
+| `burnout` | Il faut savoir s'arrêter | subir un burn-out |
+| `repos` | Équilibre | un mois sans aucun jour à plus de 10 h de travail, avec une boutique ouverte |
+| `equipe_soudee` | Équipe soudée | moyenne de moral ≥ 80 avec au moins 5 employés |
+| `formateur` | Formateur | un apprenti devient boulanger ou pâtissier |
+| `sans_dette` | Sans dette | atteindre l'étape 3 sans aucun prêt bancaire |
+| `effet_levier` | Effet de levier | 3 prêts en cours |
+| `phenix` | Phénix | atteindre l'étape 2 après une liquidation |
+| `sauvetage` | Rescapé | sortir d'une procédure de sauvegarde |
+| `noel` | Esprit de Noël | 5 000 € de chiffre d'affaires sur la semaine de Noël (18–24 décembre) |
+| `galette` | Roi de la galette | vendre 300 galettes en un mois de janvier |
+| `mariage` | Pièce montée | honorer une commande de mariage |
+| `monopole` | Seul en ville | être le seul boulanger d'un quartier (concurrents fermés) |
+| `trois_boutiques` | Petite chaîne | 3 boutiques ouvertes |
+| `contrats_3` | Fournisseur officiel | 3 contrats d'entreprise en même temps |
+| `chiffre_1m` | Million | 1 000 000 € de chiffre d'affaires au total |
+| `annee` | Premier anniversaire | un an d'activité |
+| `cinq_ans` | Cinq ans déjà | cinq ans d'activité |
+| `premium` | Que du bon | tous les ingrédients en gamme bio ou premium pendant un mois |
+
+## 17. Prénoms et noms
+
+Prénoms : Léa, Hugo, Chloé, Lucas, Manon, Nathan, Emma, Louis, Camille, Jules, Inès, Gabriel, Sarah, Arthur, Jade, Raphaël, Lina, Adam, Zoé, Tom, Louise, Malik, Alice, Yanis, Clara, Noah, Anaïs, Sacha, Mila, Enzo, Rose, Théo, Nina, Samuel, Lucie, Mehdi, Julia, Antoine, Eva, Karim.
+Noms : Martin, Bernard, Dubois, Thomas, Robert, Richard, Petit, Durand, Leroy, Moreau, Simon, Laurent, Lefebvre, Michel, Garcia, David, Bertrand, Roux, Vincent, Fournier, Morel, Girard, André, Mercier, Dupont, Lambert, Bonnet, François, Martinez, Legrand, Garnier, Faure, Rousseau, Blanc, Guerin, Muller, Henry, Roussel, Nicolas, Perrin.

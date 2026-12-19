@@ -2,275 +2,233 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace the space-station game with « Empire », a business-creation incremental game covering eras 1–3 (Garage, Boutique, PME), three sectors and the first resale prestige.
+**Goal:** Replace the space-station game with « Empire », a turn-based business management game (one turn = one day) covering a bakery from a market stall to a three-shop company.
 
-**Architecture:** Pure immutable engine (`src/core`, `src/systems`) over typed content data (`src/content`), a Svelte 5 store and components (`src/ui`), and a simulation bot (`src/sim`) that tunes pacing. Every action returns a new state, or the same object when impossible. Rates are computed from state and cached per state object.
+**Architecture:** A pure, deterministic engine: `resolveDay(state) → { state, report }`, all randomness drawn from an RNG state stored in the game. Each subsystem (production, customers, staff, founder, inventory, finance, rivals, events, contracts, progress) is a pure function file in `src/systems`, called in a fixed order by `src/systems/day.ts`. Content is typed data in `src/content`. Svelte 5 UI in `src/ui`. A bot in `src/sim` checks pacing and that careful play does not go bankrupt.
 
-**Tech Stack:** Vite, Svelte 5 (runes), TypeScript strict, Vitest, break_eternity.js, tsx, @fontsource packages.
+**Tech Stack:** Vite, Svelte 5 (runes), TypeScript strict, Vitest, tsx, @fontsource packages. `break_eternity.js` is removed.
 
-**Spec:** `docs/superpowers/specs/2026-12-19-entreprise-design.md` and its content file `docs/superpowers/specs/2026-12-19-entreprise-contenu-jalon-1.md` (all values come from there; section numbers below are its « § »).
+**Spec:** `docs/superpowers/specs/2026-12-19-entreprise-design.md` and its content file `docs/superpowers/specs/2026-12-19-entreprise-contenu-jalon-1.md` (« § » below = section of the content file; every value comes from there).
 
 ## Global Constraints
 
-- All player-facing text in French. Number formatting through `formatNumber` / `formatMoney` / `formatDuration`.
-- Cash, ideas, earnings, sales are `Decimal`; reputation, levels, counts, multipliers are `number`.
-- Cash never goes below 0. The founder always produces 0,4 u/s on the first unlocked line and 0,02 idée/s, for free.
-- Offline: cap 8 h, +4 h per `patience` level, 24 h base with research `gerant`; no events offline; 24 h offline simulates in under 1 s.
-- Saves: key `empire-save`, backup key `empire-save-backup`, `CURRENT_VERSION = 1`, Decimals serialized as `"D:<string>"`, base64 export/import.
-- Content is data: adding a product, research, event, objective or achievement needs no engine change.
-- No native `alert` / `confirm` / `prompt` (blocked when hosted): use the in-game `ConfirmDialog`.
-- The old space game is deleted (it stays in git history). Keep and reuse: `src/core/decimal.ts`, `format.ts`, `rng.ts` with their tests, `tests/helpers/storage.ts`, the `safeStorage` + `ask()` pattern of `src/ui/game.svelte.ts`, `ConfirmDialog.svelte`.
-- Pacing targets (design « Laissé au constructeur »): first purchase < 30 s, first research < 5 min, era 2 in 45 min–2 h, era 3 in 3–8 h, first resale 8–48 h, never > 30 min without a mission before era 3.
+- All player-facing text in French. Money shown with `formatMoney` (fr-FR, `1 234,50 €`), dates with `formatDate` (« lundi 1 mars 2027 »).
+- Money is a JS `number` in euros, rounded to the cent when stored (`roundCents`).
+- Deterministic: same state → same `resolveDay` result. Never call `Math.random` or `Date.now` in `src/core`, `src/content`, `src/systems`.
+- Time only advances through `resolveDay` / `advanceUntil`. No real-time tick, no offline progress.
+- One day resolves in under 50 ms with 3 shops, 20 employees and a lab.
+- Saves: key `empire-save`, backup key `empire-save-backup`, `CURRENT_VERSION = 1`, base64 export/import, corrupt or future-version saves are backed up and a new game starts.
+- No native `alert` / `confirm` / `prompt`: use `game.ask()` and `ConfirmDialog`.
+- Content is data: a new product, segment, district, rival, trait, equipment, event, objective or achievement needs no engine change.
+- Keep from the old project: `src/core/rng.ts` and its test, `tests/helpers/storage.ts`, `ConfirmDialog.svelte`, the `safeStorage` / `ask` parts of `src/ui/game.svelte.ts`. Delete everything else of the space game (it stays in git history).
+- Pacing targets (design « Laissé au constructeur »): first profitable day within the first game week; shop (stage 2) between 1 and 3 game months; stage 3 between 1 and 2 game years; the bot playing carefully never goes bankrupt; a reckless bot (prices 50 %, overstaffed) does.
 
 ## Review Focus
 
-1. Cash at 0 while salaries exceed margin: cash stays ≥ 0, staff run at the payable ratio, founder keeps selling, cash recovers — no soft-lock (Task 3).
-2. Extreme prices and empty lines: price 25 % or 400 %, a line with 0 capacity, a sector with all rivals bought — rates stay finite (no NaN / Infinity) (Task 3).
-3. Automations at the edge: auto-price on a line with capacity 0, auto-hire with full premises, auto-buy with cash 0 — never negative cash, never NaN price (Task 7).
-4. Resale when diluted: ownership after three rounds (0,612) and a gain that rounds to 0 renown — resale refused, state unchanged (Task 11).
-5. Corrupt, truncated, or future-version save, and a clock that goes backwards: backup kept, new game started, no crash (Task 10).
+1. Cash below the overdraft limit for 30 days in a row: safeguard offered once, then liquidation restarts at stage 1 with 1 000 € and the founder's skills — never a stuck state where no day can be resolved (Task 7).
+2. Empty or impossible days: no ingredients, oven 0, every slot closed, no seller present, all products sold out at 6 h — the day resolves, numbers stay finite, the report explains why (Tasks 4, 5, 9).
+3. The founder at 0 energy (burn-out) as the only worker at stage 1: the stall closes for 7 days, costs still run, the game continues (Task 6).
+4. `advanceUntil` with something that needs a decision on the first day (pending event, resignation, overdraft): it stops immediately and never skips an event (Task 9).
+5. Corrupt, truncated or future-version save, and an import of garbage text: backup kept, new game or error message, no crash (Task 10).
 
 ---
 
-### Task 1: Clean slate, core types and new game
+### Task 1: Clean slate, calendar, core state
 
 **Files:**
-- Delete: `src/content/*`, `src/systems/*`, `src/sim/bot.ts`, `scripts/*`, `src/ui/components/*` except `ConfirmDialog.svelte`, `src/ui/labels.ts`, all `tests/*.test.ts` except `format.test.ts` and `rng.test.ts`, `tests/helpers/state.ts`, old docs `docs/superpowers/specs/2026-12-19-base-spatiale-design.md`, `docs/superpowers/specs/2026-12-19-contenu-jalon-1.md`, `docs/superpowers/plans/2026-12-19-jalon-1.md`.
-- Rewrite: `src/core/types.ts`, `src/core/state.ts`; stub `src/ui/App.svelte` (title only) so the build passes; `index.html` title « Empire » and its `claude:search` meta; `README.md` (French, new game).
-- Modify: `src/core/format.ts` (add `formatMoney`).
-- Test: `tests/state.test.ts`, `tests/format.test.ts`, `tests/helpers/state.ts` (new fixture).
+- Delete: `src/content/*`, `src/systems/*`, `src/sim/*`, `scripts/*`, `src/ui/components/*` except `ConfirmDialog.svelte`, `src/ui/labels.ts`, `src/core/decimal.ts`, `src/core/offline.ts`, `src/core/tick.ts`, all tests except `tests/rng.test.ts` and `tests/helpers/storage.ts`; old docs `docs/superpowers/specs/2026-12-19-base-spatiale-design.md`, `docs/superpowers/specs/2026-12-19-contenu-jalon-1.md`, `docs/superpowers/plans/2026-12-19-jalon-1.md`; remove `break_eternity.js` from `package.json`.
+- Create/rewrite: `src/core/calendar.ts`, `src/core/format.ts`, `src/core/types.ts`, `src/core/state.ts`; stub `src/ui/App.svelte` (title only); `index.html` (title « Empire », `claude:search` meta in French describing the bakery management game); `README.md` (French).
+- Test: `tests/calendar.test.ts`, `tests/format.test.ts`, `tests/state.test.ts`, `tests/helpers/state.ts`.
 
 **Interfaces:**
-- Produces in `src/core/types.ts`:
-  - `type SectorId = 'boulangerie' | 'applis' | 'mode'`; `ProductId` (the 18 ids of §3); `RoleId = 'artisan' | 'chercheur' | 'commercial' | 'manager'`; `PremisesId` (6 ids of §5); `AutomationId = 'auto_prix' | 'auto_equipement' | 'auto_recrutement' | 'auto_recherche' | 'auto_mises_a_jour'`; `LoanId`, `RoundId`, `TalentId` (ids of §10, §11, §13); `Era = 1 | 2 | 3`.
-  - `interface Line { artisans: number; equipment: number; quality: number; priceMult: number; freshness: number }`
-  - `interface Company { sector: SectorId; era: Era; premises: PremisesId; lines: Partial<Record<ProductId, Line>>; staff: Record<'chercheur' | 'commercial' | 'manager', number>; hired: Record<RoleId, number>; research: string[]; campaign: number; automations: AutomationId[]; loans: LoanId[]; loansTaken: LoanId[]; rounds: RoundId[]; ownership: number; rivalsBought: string[]; foundedAt: number }`
-  - `interface Effect { target: 'appeal' | 'production' | 'salaries' | 'unitCost'; factor: number; endsAt: number }`
-  - `interface ActiveEvent { id: string; expiresAt: number }`
-  - `interface Stats { earned: Decimal; earnedRun: Decimal; sales: Decimal; salesRun: Decimal; activeTime: number; offlineTime: number; longestOffline: number; eventsResolved: number; resales: number; priceAdjusted: boolean; era3Fastest: number | null; trendSalesThisSeason: number }`
-  - `interface GameState { version: number; seed: number; clock: number; lastTick: number; cash: Decimal; ideas: Decimal; reputation: number; company: Company; renown: Decimal; renownEver: Decimal; talents: Partial<Record<TalentId, number>>; sectorsFounded: SectorId[]; effects: Effect[]; event: ActiveEvent | null; nextEventAt: number; objectiveIndex: number; achievements: string[]; stats: Stats; settings: { buyAmount: 1 | 10 | 'max' } }`
-- Produces in `src/core/state.ts`: `CURRENT_VERSION = 1`; `newLine(): Line` (`priceMult 1`, `freshness 1`, rest 0); `newCompany(sector: SectorId, clock: number, firstProduct: ProductId): Company` (premises `garage`, era 1, ownership 1, one line for `firstProduct`); `newGame(now: number, seed: number): GameState` (cash 20, ideas 0, reputation 20, sector `boulangerie` with `cookies`, `nextEventAt` 300).
-- Produces in `src/core/format.ts`: `formatMoney(x: Decimal | number): string` → `formatNumber(x) + ' €'`.
-- Produces in `tests/helpers/state.ts`: `game(opts?: { cash?: number; ideas?: number; reputation?: number; sector?: SectorId; era?: Era; premises?: PremisesId; lines?: Partial<Record<ProductId, Partial<Line>>>; staff?: Partial<Company['staff']>; research?: string[]; objectiveIndex?: number }): GameState` — objectives disabled by default (`objectiveIndex: 999`).
+- `calendar.ts`: `START = { year: 2027, month: 3, day: 1 }`; `dateOf(day: number): { year: number; month: number; dayOfMonth: number; weekday: number /* 0 = lundi */ }`; `isFirstOfMonth(day)`, `isLastOfMonth(day)`, `isFirstOfYear(day)`, `daysInMonth(year, month)`; `season(day): 'printemps' | 'ete' | 'automne' | 'hiver'`. Pure arithmetic on UTC.
+- `format.ts`: `roundCents(x: number): number`; `formatMoney(x: number): string`; `formatNumber(x: number, digits = 0): string`; `formatDate(day: number): string`; `formatPercent(x: number): string`.
+- `types.ts` (ids are string unions generated from content in Task 2; declare them here): `IngredientId`, `SupplierId`, `ProductId`, `TrainingId`, `SegmentId`, `DistrictId`, `RivalId`, `RoleId`, `TraitId`, `EquipmentId`, `EquipmentCategory`, `MarketingId`, `LoanId`, `EventId`, `Stage = 1 | 2 | 3`, `Slot = 0 | 1 | 2 | 3`.
+  - `Lot { qty: number; expires: number | null }` (day index)
+  - `ProductLot { qty: number; made: number }`
+  - `Shop { id: string; district: DistrictId; slots: [boolean, boolean, boolean, boolean]; openDays: boolean[] /* 7 */; equipment: Partial<Record<EquipmentCategory, EquipmentId>>; stock: Partial<Record<ProductId, ProductLot[]>>; plan: Partial<Record<ProductId, number>>; reputation: number; loyalty: number; managerId: string | null; deposit: number; serviceBoost: number }`
+  - `Founder { energy: number; skills: Record<'pain' | 'patisserie' | 'vente' | 'gestion', { level: number; xp: number }>; hours: { production: number; sales: number; admin: number } | 'auto'; shopId: string; consecutiveDays: number; burnoutUntil: number | null }`
+  - `Employee { id: string; firstName: string; lastName: string; role: RoleId; level: number; xp: number; speed: number; traits: TraitId[]; salary: number; morale: number; shopId: string; restDays: [number, number]; hiredDay: number; sickUntil: number | null; leavingDay: number | null; raiseRequested: boolean; lastRaiseDay: number }`
+  - `Candidate = Omit<Employee, 'shopId' | 'hiredDay' | 'morale' | 'sickUntil' | 'leavingDay' | 'raiseRequested' | 'lastRaiseDay' | 'xp'> & { expires: number }`
+  - `Order { supplier: SupplierId; items: Partial<Record<IngredientId, number>>; arrives: number; cost: number }`
+  - `StandingOrder { ingredient: IngredientId; supplier: SupplierId; min: number; target: number }`
+  - `Loan { id: LoanId; principal: number; remaining: number; rate: number; months: number; monthly: number; suspendedUntil: number | null }`
+  - `RivalState { id: RivalId; district: DistrictId; priceIndex: number; promoUntil: number | null; reputation: number; shareHistory: number[]; closedSince: number | null }`
+  - `TimedEffect { kind: string; value: number; until: number; district?: DistrictId; segment?: SegmentId; product?: ProductId }`
+  - `Contract { id: string; client: string; product: ProductId; perDay: number; price: number; until: number; penalty: number }`
+  - `PendingEvent { id: EventId; data?: Record<string, number> }`
+  - `DayReport` (see Task 9), `MonthReport { year: number; month: number; revenue: number; ingredients: number; wages: number; rent: number; other: number; result: number; cashEnd: number; share: Partial<Record<DistrictId, number>> }`
+  - `GameState { version: number; seed: number; rng: number; day: number; stage: Stage; cash: number; founder: Founder; shops: Shop[]; lab: { equipment: Shop['equipment']; plan: Shop['plan'] } | null; ingredients: Partial<Record<IngredientId, Lot[]>>; orders: Order[]; standingOrders: StandingOrder[]; recipes: ProductId[]; trainings: TrainingId[]; prices: Partial<Record<ProductId, number>>; staff: Employee[]; candidates: Candidate[]; loans: Loan[]; loansTaken: LoanId[]; overdraftDays: number; safeguards: number; liquidations: number; rivals: RivalState[]; effects: TimedEffect[]; marketing: { panneau: string[]; reseaux: boolean; fidelite: boolean }; event: PendingEvent | null; lastEventDay: number; contracts: Contract[]; contractOffers: Contract[]; ownership: number; investors: string[]; adminBacklog: number; history: DayReport[] /* last 60 */; months: MonthReport[] /* last 36 */; monthDraft: MonthReport; yearResult: number; stats: Stats; objectiveIndex: number; achievements: string[]; flags: Record<string, number>; settings: { autoPlan: boolean } }`
+  - `Stats { sold: number; revenue: number; marketDays: number; thrown: number; burnouts: number; firstDay: number }`
+- `state.ts`: `CURRENT_VERSION = 1`; `newGame(seed: number): GameState` — day 0, stage 1, cash 3 000, founder energy 100 with §1 skills, one shop `{ id: 'marche', district: 'marche', slots: [true, true, false, false], openDays` = Wed and Sat `}`, equipment `{ four: 'four_domestique' }`, recipes `baguette, campagne, croissant, cookie`, prices at reference, empty plan, rivals of the `marche` district at their § 8 values, reputation 50.
+- `tests/helpers/state.ts`: `game(patch?: DeepPartial<GameState>): GameState` built on `newGame(1)` with `objectiveIndex: 999`.
 
-- [ ] **Step 1: Delete the old game files listed above**, keep the listed survivors. Run `npm test` → only format and rng tests run.
-- [ ] **Step 2: Write `tests/state.test.ts`**: `newGame` → `cash` equals 20, `reputation` 20, `company.sector` `'boulangerie'`, `Object.keys(company.lines)` equals `['cookies']`, `company.lines.cookies.priceMult` 1, `company.ownership` 1, `version` 1; `newCompany('applis', 50, 'appli').foundedAt` 50. In `format.test.ts`: `formatMoney(1500)` is `'1.50K €'`.
-- [ ] **Step 3: Run** `npx vitest run tests/state.test.ts tests/format.test.ts` → FAIL (module not found).
-- [ ] **Step 4: Implement** types, state, `formatMoney`, fixture, stub App, title, README.
+- [ ] **Step 1: Delete the old game** as listed; `npm install` after removing `break_eternity.js`.
+- [ ] **Step 2: Write tests**: `dateOf(0)` = 2027-03-01 lundi (weekday 0); `dateOf(31)` = 1 avril; `dateOf(306)` = 1 janvier 2028; `dateOf(365 + 365 - 1)` lands in 2029 with 2028 leap (`daysInMonth(2028, 2)` = 29); `isLastOfMonth(30)` true; `formatMoney(1234.5)` = `'1 234,50 €'` (narrow no-break spaces accepted via regex); `formatDate(0)` = `'lundi 1 mars 2027'`; `newGame(1)`: cash 3000, stage 1, shop `marche` open Wed+Sat, recipes length 4, `prices.baguette` 1.2.
+- [ ] **Step 3: Run** `npx vitest run` → FAIL (modules missing).
+- [ ] **Step 4: Implement** calendar, format, types, state, fixture, stub App, README, index.
 - [ ] **Step 5: Run** `npm test && npm run check` → PASS, 0 errors.
 - [ ] **Step 6: Commit** « Replace the space game with the Empire core state ».
 
 ### Task 2: Content data
 
 **Files:**
-- Create: `src/content/types.ts`, `sectors.ts` (sectors, products, rivals, §3), `roles.ts` (§4 roles and automations), `premises.ts` (§5), `eras.ts` (§2 zones, §6 era steps, §7 campaign caps, §8 quality caps), `research.ts` (§9), `finance.ts` (§10 loans, §11 rounds), `talents.ts` (§13), `events.ts` (§14), `objectives.ts` (§15), `achievements.ts` (§16), `index.ts`.
+- Create in `src/content/`: `types.ts`, `ingredients.ts` (§3 ingredients and suppliers), `products.ts` (§4), `trainings.ts` (§5), `segments.ts` (§6), `districts.ts` (§7), `rivals.ts` (§8), `staff.ts` (§9 roles, salaries, traits; §17 names), `equipment.ts` (§10), `marketing.ts` (§11), `stages.ts` (§12, contract templates), `finance.ts` (§13), `events.ts` (§14), `objectives.ts` (§15), `achievements.ts` (§16), `index.ts`.
+- Modify: `src/core/types.ts` (derive the id unions from the content `as const` arrays, or keep explicit unions checked by a test).
 - Test: `tests/content.test.ts`
 
 **Interfaces:**
-- Produces (in `src/content/types.ts`):
-  - `ProductDef { id; sector; name; unitCost; refPrice; market; elasticity; rate; equipBase; unlock: { era?: Era; research?: string } }`
-  - `SectorDef { id; name; brand; products: ProductId[]; rivals: { id: string; name: string; strength: number }[]; unlockRenown: number }`
-  - `RoleDef { id; name; salary: number; hireFee: number; era: Era }` — salary scales `× 3^(era−1)` (manager `× 3^(era−2)`) in systems, not here.
-  - `PremisesDef { id; name; seats; rent; price; era: Era; research?: string }`
-  - `ResearchEffect = { kind: 'artisanRate' | 'unitCost' | 'rent' | 'appeal' | 'ideas' | 'market' | 'managerFee'; factor: number; sector?: SectorId; product?: ProductId } | { kind: 'reputationTarget'; add: number } | { kind: 'campaignStep'; value: number } | { kind: 'offlineHours'; hours: number } | { kind: 'freshnessDecay'; factor: number } | { kind: 'trend'; factor: number; preview: true } | { kind: 'unlock' }`
-  - `ResearchDef { id; name; cost: number; sector?: SectorId; requires: string[]; era?: Era; effects: ResearchEffect[] }`
-  - `EventChoice { label: string; effects: EventEffect[]; chance?: { p: number; fail: EventEffect[] } }`, `EventEffect = { kind: 'cash'; m: number } | { kind: 'ideas'; m: number } | { kind: 'reputation'; add: number } | { kind: 'effect'; target: Effect['target']; factor: number; minutes: number } | { kind: 'prices'; factor: number } | { kind: 'freshness'; factor: number } | { kind: 'ownership'; add: number }`, `EventDef { id; title; text; sector?: SectorId; minEra: Era; choices: EventChoice[] }` (cash/ideas `m` are multiples of M / I from §14).
-  - `ObjectiveDef { text; check(s: GameState): boolean; reward: { cash?: number; ideas?: number; renown?: number }; progress?(s): [number, number] }`
-  - `AchievementDef { id; name; description; check(s: GameState, ctx: { offlineSeconds: number }): boolean }`
-  - `TalentDef { id; name; description; base: number; max?: number }`, `LoanDef { id; name; amount: number; rate: number; era: Era }`, `RoundDef { id; name; share: number; minValuation: number; requires?: RoundId }`.
-- Objective and achievement checks that need system helpers (profit/s, valuation) import them from `src/systems` lazily via functions defined in Task 3/6; until those exist, those checks return `false` and are covered in Task 9.
+- Content shapes mirror the tables: `ProductDef { id; name; recipe: Partial<Record<IngredientId, number>>; minutes; oven; shelfLife; refPrice; craft: 'pain' | 'patisserie'; unlock: { training?: TrainingId; stage?: Stage }; onlyMonth?: number; contractOnly?: boolean }`; `SegmentDef { id; name; slots: [n,n,n,n]; days: number[7]; alpha; beta; patience: 1 | 1.2 | 1.5; basket: { product: ProductId; p: number; qty: number }[]; seasonal: Partial<Record<number /* month */, number>> }`; `DistrictDef { id; name; visitors: Partial<Record<SegmentId, number>>; rent: number; keyMoney: number; rivals: RivalId[]; market?: true }`; `RivalDef { id; name; style; quality; priceIndex; reputation; crafts; openDays: number[] }`; `RoleDef { id; name; salaries: number[]; stage: Stage }`; `TraitDef { id; name; description }`; `EquipmentDef { id; name; category; price; stage: Stage; ovenCapacity?; timeFactor?: { craft?: 'pain' | 'patisserie'; products?: ProductId[]; factor: number }[]; qualityFactor?: number; perceived?: number; shelfBonus?: { craft?: 'patisserie'; days: number }; service?: number; suggestions?: true }`; `SupplierDef { id; name; tier: 'standard' | 'bio' | 'premium'; priceFactor?: number; prices?: Partial<Record<IngredientId, number>>; leadDays; minimum; ingredients: IngredientId[]; stage: Stage; costsFounderHour?: true }`; `LoanDef`; `EventDef { id; title; text; stage: Stage; condition?(s): boolean; choices: { label: string; detail(s): string; apply(s: GameState, rng: () => number): GameState }[] }` (events are code-as-data: each choice is a pure function); `ObjectiveDef { text; check(s): boolean; reward?: { cash: number }; progress?(s): [number, number] }`; `AchievementDef { id; name; description; check(s, report?: DayReport): boolean }`.
+- Event, objective and achievement checks may call system helpers defined in later tasks; until a helper exists, write the check against `GameState` fields directly or leave it returning `false` with a `// Task N` marker that Task 11 removes.
 
-- [ ] **Step 1: Write `tests/content.test.ts`**: counts — 3 sectors, 18 products (6 per sector), 4 roles, 6 premises, 35 research, 5 loans, 3 rounds, 10 talents, 21 events, 40 objectives, 32 achievements; every `requires` id exists; every product with `unlock.research` names an existing research of the same sector; every event has 1–3 choices; ids unique per collection; key values: `PRODUCTS.cookies` `{ unitCost: 0.3, refPrice: 1.5, market: 2, elasticity: 1.6, rate: 0.5, equipBase: 10 }`, `PREMISES.usine.price` 2e7, `RESEARCH.structuration.cost` 25000, `SECTORS.mode.unlockRenown` 50, `ROUNDS.serie_b.share` 0.2.
+- [ ] **Step 1: Write `tests/content.test.ts`**: counts 11 ingredients, 5 suppliers, 12 products, 6 trainings, 5 segments, 6 districts, 7 rivals, 6 roles, 11 traits, 12 equipment, 6 marketing actions, 4 loans, 25 events, 32 objectives, 25 achievements, 40 + 40 names; ids unique; every recipe ingredient, basket product, district rival, training product exists; each segment's slot shares sum to 1 (±0.001); key values: `PRODUCTS.croissant.recipe.beurre` 0.025, `PRODUCTS.macarons.shelfLife` 5, `SEGMENTS.gourmets.alpha` 2.2, `DISTRICTS.centre.rent` 3200, `ROLES.gerant.salaries[4]` 5000, `EQUIPMENT.four_sole.ovenCapacity` 1800, `LOANS.pret_honneur.amount` 8000.
 - [ ] **Step 2: Run** `npx vitest run tests/content.test.ts` → FAIL.
-- [ ] **Step 3: Transcribe** §2–§16 into the content files.
+- [ ] **Step 3: Transcribe** §1–§17.
 - [ ] **Step 4: Run** → PASS; `npm run check` → 0 errors.
-- [ ] **Step 5: Commit** « Add Empire milestone 1 content ».
+- [ ] **Step 5: Commit** « Add Empire bakery content ».
 
-### Task 3: Modifiers and economy
+### Task 3: Inventory and suppliers
 
-**Files:**
-- Create: `src/systems/modifiers.ts`, `src/systems/economy.ts`, `src/systems/unlocks.ts`
-- Test: `tests/economy.test.ts`, `tests/modifiers.test.ts`
+**Files:** Create `src/systems/inventory.ts`. Test `tests/inventory.test.ts`.
 
 **Interfaces:**
-- `unlocks.ts`: `hasResearch(s, id): boolean`; `isProductUnlocked(s, id): boolean` (sector match, era ≥ unlock.era, research owned); `unlockedProducts(s): ProductId[]` (content order); `zone(s): { name: string; market: number; rivals: number }`.
-- `modifiers.ts`: `mult(s, kind, opts?: { sector?: SectorId; product?: ProductId }): number` — product of research effects of that kind (filtered by sector/product), talents (§13), active `Effect`s of the matching target, and for `'revenue'` the renown and achievement bonuses (`(1 + 0.02 × renownEver) × (1 + 0.01 × achievements)`). `reputationTarget(s, servedRatio, avgQuality): number` (§ design formula + research adds, clamp 0–100). `trendOf(s): { trend: ProductId | null; out: ProductId | null; next: ProductId | null }` (mode sector only; season index `floor(clock / 900)`, seeded by `seed + index`). `salary(s, role): number`.
-- `economy.ts`:
-  - `interface LineRates { product: ProductId; capacity: number; demand: number; sales: number; price: number; revenue: Decimal; cogs: Decimal; appeal: number; share: number }`
-  - `interface Rates { lines: LineRates[]; revenue: Decimal; cogs: Decimal; salaries: Decimal; rent: Decimal; interest: Decimal; profit: Decimal; ideas: Decimal; staffEff: number; staffCount: number; seats: number; servedRatio: number; reputationTarget: number }`
-  - `computeRates(s: GameState): Rates` — formulas of the design « Formules »; cached in a `WeakMap<GameState, Rates>`. When `s.cash` is 0 and profit at full staff is negative, `staffEff = clamp((revenue − cogs − rent − interest) / salaries, 0, 1)` computed from a second pass where artisans run at that ratio (founder output unaffected). All numbers finite.
-  - `applyEconomy(s: GameState, dt: number, rates?: Rates): GameState` — cash += profit × dt floored at 0; ideas += ideas × dt; reputation moves toward target with time constant 600 s; applis lines lose freshness `dt / 1800` (× research factor, min 0.2); stats earned/earnedRun += revenue × dt, sales/salesRun += Σ sales × dt.
+- `ingredientQty(s, id): number`; `unitPrice(s, supplier, ingredient): number` (§3 incl. timed effects like `flambee_farine`); `orderCost(s, supplier, items): number`; `canOrder(s, supplier, items): boolean` (stage, minimum, ingredients sold); `placeOrder(s, supplier, items): GameState` (pays now; `supermarche` arrives today and books 1 founder hour via `flags.supermarketHours`); `receiveDeliveries(s): GameState` (orders with `arrives ≤ day`, perishables get `expires = day + 7` or 14 with `chambre_froide`); `consume(s, needs: Partial<Record<IngredientId, number>>): GameState` (oldest lots first; throws if short — callers check `ingredientQty` first); `expireIngredients(s): { state; thrown: Partial<Record<IngredientId, number>> }`; `runStandingOrders(s): GameState` (for each rule below `min`, order up to `target` if affordable within overdraft).
+- Product stock: `addProduct(shop, product, qty, day): Shop`; `productQty(shop, product): number`; `takeProduct(shop, product, qty): { shop; ages: number[] }` (oldest first); `ageProducts(shop, day, shelf: (p) => number): { shop; thrown: number }`.
 
-- [ ] **Step 1: Write failing tests** (`tests/economy.test.ts`), each with the value it pins:
-  - `fondateur seul` : `game()` → `lines[0].capacity` 0.4, `ideas` 0.02, `salaries` 0.
-  - `part de marché` : cookies, reputation 50, no staff → appeal `1 × 1 × 1 × (0.5 + 0.5)` = 1; share `1 / (1 + 0.6 + 1 + 1.5)` ≈ 0.2439; demand `2 × 1 × 1 × 0.2439` ≈ 0.4878.
-  - `élasticité` : priceMult 2 → demand × `(1/2)^1.6`; price 3 €.
-  - `ventes = min(capacité, demande)` and `revenue` = sales × price, `cogs` = sales × 0.3.
-  - `équipement` : equipment 10 → capacity × `(1 + 5) × 2`.
-  - `trésorerie jamais négative` (Review Focus 1): cash 0, 4 chercheurs, only the founder selling → `staffEff` < 1, founder line sales > 0, and after `applyEconomy(s, 3600)` cash ≥ 0 and finite.
-  - `valeurs extrêmes finies` (Review Focus 2): priceMult 0.25 and 4, a line with 0 artisans on a non-founder product, every rival bought → every number in `Rates` is finite.
-  - `réputation tend vers la cible` : after 600 s, reputation moved ~63 % of the way.
-  - `fraîcheur des applis` : sector applis, after 1800 s freshness 0, clamped 0.2 → assert `0.2`; boulangerie lines keep 1.
-  - `tendance de mode` : sector mode with 2 lines → `trendOf` returns two different products; same clock + seed → same result.
-- [ ] **Step 2: Run** `npx vitest run tests/economy.test.ts tests/modifiers.test.ts` → FAIL.
-- [ ] **Step 3: Implement** the three files.
-- [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add the Empire economy model ».
-
-### Task 4: Player actions
-
-**Files:**
-- Create: `src/systems/actions.ts`
-- Test: `tests/actions.test.ts`
-
-**Interfaces:**
-- `type Amount = 1 | 10 | 'max'`
-- `hireFee(s, role, n = 1): Decimal` (geometric sum of `fee × 1.07^(hired[role] + k)`, recruteur talent, management research for managers); `hire(s, role, amount: Amount, product?: ProductId): GameState` (needs seats: `staffCount + n ≤ seats`; artisans need `product`); `fire(s, role, product?): GameState` (−1, no refund).
-- `equipmentCost(s, product, amount): Decimal` (`equipBase × 1.15^level`, era factor none); `buyEquipment(s, product, amount): GameState`.
-- `qualityCost(s, product): Decimal` (§8); `improveQuality(s, product): GameState` (cap by era).
-- `setPrice(s, product, mult: number): GameState` (clamp 0.25–4, round to 0.05; sets `stats.priceAdjusted`).
-- `campaignCost(s): Decimal` (§7); `launchCampaign(s): GameState` (cap by era).
-- `canMoveTo(s, premises): boolean`; `moveTo(s, premises): GameState` (only to a bigger one; pays price).
-- `unlockLine(s, product): GameState` — lines are created automatically for unlocked products by `syncLines(s): GameState` (called after research/era change), so this is `syncLines`.
-- `canAdvanceEra(s): boolean`; `advanceEra(s): GameState` (§6, era + 1, `syncLines`; reaching era 3 records `stats.era3Fastest = min(previous, clock − company.foundedAt)`).
-- `updateCost(s, product): Decimal` (§3 applis formula); `releaseUpdate(s, product): GameState` (freshness 1).
-- Impossible action → same object.
-
-- [ ] **Step 1: Write failing tests**: hire artisan on cookies costs 15 then 16.05 (×1.07); hiring past 4 seats in the garage → same object; `buyEquipment(…, 10)` cost equals Σ_{k<10} 10 × 1.15^k; `'max'` buys the most affordable count; `improveQuality` above 5 in era 1 → same object; `setPrice(s,'cookies',5)` → 4, `0.123` → 0.1 then clamped 0.25; `launchCampaign` costs 150 at level 0 (50 × 3), refused at level 3 in era 1; `moveTo('atelier')` needs `bail_commercial` and 1 500 €; `advanceEra` to 2 needs atelier + `gestion` + 10 000 € and then `pain` line exists; `releaseUpdate` on applis line rank 0 costs 5 ideas in era 1 and resets freshness to 1.
-- [ ] **Step 2: Run** `npx vitest run tests/actions.test.ts` → FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add player actions ».
-
-### Task 5: Research
-
-**Files:**
-- Create: `src/systems/research.ts`
-- Test: `tests/research.test.ts`
-
-**Interfaces:**
-- `researchStatus(s, id): 'owned' | 'available' | 'locked' | 'hidden'` (hidden = other sector); `canResearch(s, id): boolean`; `buyResearch(s, id): GameState` (pays ideas, then `syncLines`); `availableResearch(s): ResearchDef[]`; `offlineCapHours(s): number` (8, 24 with `gerant`, + 4 × patience).
-
-- [ ] **Step 1: Write failing tests**: `organisation` costs 5 ideas, makes artisan rate ×1.25 in `computeRates`; `viennoiserie` creates the `croissants` line; `logistique` locked in era 1; applis research hidden in boulangerie; `offlineCapHours` 8 → 24 with gerant → 32 with patience 2; buying twice → same object.
+- [ ] **Step 1: Write failing tests**: grossiste order of 50 kg farine costs 45 €, refused under the 100 € minimum, arrives on day + 2; supermarché farine 1,125 €/kg and arrives today; crème expires after 7 days (14 with chambre froide); `consume` takes the oldest lot; standing order farine min 20 target 100 orders 100 − current when below 20; croissants made on day 3 are thrown at the end of day 3 (shelf 1), cookies kept until day 6; `takeProduct` returns ages oldest first.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add research ».
+- [ ] **Step 5: Commit** « Add ingredient stock, suppliers and product shelf life ».
 
-### Task 6: Finance
+### Task 4: Production and quality
 
-**Files:**
-- Create: `src/systems/finance.ts`
-- Test: `tests/finance.test.ts`
+**Files:** Create `src/systems/production.ts`, `src/systems/quality.ts`. Test `tests/production.test.ts`.
 
 **Interfaces:**
-- `debt(s): Decimal`; `valuation(s): Decimal` (design formula, era multiple 1 / 1.5 / 2 for eras 1 / 2 / 3, era 1 multiple 1); `takeLoan(s, id): GameState`; `repayLoan(s, id): GameState`; `canRaise(s, id): boolean`; `raise(s, id): GameState` (cash += valuation × share × 1.2; ownership × (1 − share)); `buyoutCost(s, rivalId): Decimal` (§12); `buyout(s, rivalId): GameState` (era 3; reputation +5).
-- Interest stays computed in `computeRates` (Task 3) from `LOANS` data: Σ active loans `amount × rate`; `debt` here sums the same amounts.
+- `quality.ts`: `tierOf(s, product): 'standard' | 'bio' | 'premium'` (cost-weighted from the lots the next unit would use, §3); `makerLevel(s, shopId, craft, workers: Worker[]): number` (§4 rule, perfectionniste, polyvalent); `productQuality(s, shop, product, makerLevel, ageDays): number` (§4 formula incl. equipment qualityFactor and perceived vitrine); `displayQuality(q): number` (`min(10, q × 6)` rounded to 0.1).
+- `production.ts`: `Worker { id: string; craft: 'pain' | 'patisserie' | 'any'; level: number; minutes: number; speed: number }`; `laborMinutes(s, product, level, shop): number` (§4 with equipment time factors); `produce(s, shopId, plan, workers): { state: GameState; made: Partial<Record<ProductId, number>>; quality: Partial<Record<ProductId, number>>; limits: ('ingredients' | 'oven' | 'labor')[]; ovenUsed: number }` — scales every planned quantity down by the same factor when a limit binds (largest feasible common factor, floored to whole units), consumes ingredients, adds stock with `made = day`, pays electricity 0,02 €/oven place, gives XP per worker hour.
 
-- [ ] **Step 1: Write failing tests**: loan unavailable in era 1; `pret_10k` adds 10 000 cash, interest 0.2 €/s in rates, taken only once; repay removes it and costs 10 000; valuation with cash 1e6, profit 100/s, era 3 → `1e6 + 1800 × 100 × 2`; `amorcage` needs valuation ≥ 1e6, gives `V × 0.1 × 1.2`, ownership 0.9; three rounds → ownership 0.612; buyout of rival strength 1 costs 2e6, then 4e6 for the next; bought rival no longer counted in share.
+- [ ] **Step 1: Write failing tests**: founder level 2 pain, 100 baguettes need `100 × 1.2 × 1.1` = 132 min; plan 300 baguettes with 150-place domestic oven → 150 made and `limits` contains `'oven'`; 2 kg farine only → 8 baguettes and `'ingredients'`; quality of a fresh baguette by founder level 2 with standard flour = 0.7, displayed 4.2; perfectionniste counts one more level; a pâtissier making bread counts one level less unless polyvalent; `petrin` cuts bread minutes by 15 %; plan empty → nothing made, finite numbers (Review Focus 2).
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add loans, fundraising and buyouts ».
+- [ ] **Step 5: Commit** « Add production planning and product quality ».
 
-### Task 7: Managers and automations
+### Task 5: Customers, sales and reputation
 
-**Files:**
-- Create: `src/systems/automation.ts`
-- Test: `tests/automation.test.ts`
+**Files:** Create `src/systems/customers.ts`, `src/systems/marketing.ts`. Test `tests/customers.test.ts`.
 
 **Interfaces:**
-- `toggleAutomation(s, id): GameState` (on only if `automations.length < staff.manager`; `auto_mises_a_jour` only in applis); `runAutomations(s): GameState` (§4 rules, once per call; the tick calls it once per elapsed second, offline included).
-- `clearingPrice(s, product): number` — price multiplier where demand = capacity: `m = (demandAt1 / capacity)^(1/ε)`, clamped 0.25–4, rounded to 0.05; capacity 0 → keep current price.
+- `marketing.ts`: `marketingBonus(s, district, segment): number` (timed effects + panneau + réseaux, §11); `buyMarketing(s, id, shopId): GameState`.
+- `customers.ts`:
+  - `visitors(s, district, segment, slot, rng): number` (§6–§7: base × weekday × slot share × season × weather × effects × noise 0,9–1,1; closed slots move 30 % of their visitors to open slots).
+  - `shopScore(s, shop, segment): number` and `rivalScore(s, rival, segment): number` (§6 formula); `shares(s, shop, segment): { you: number; rivals: Partial<Record<RivalId, number>>; elsewhere: number }`.
+  - `serviceCapacity(s, shop, slot, sellers): number` (§6 Service).
+  - `sellDay(s, shopId, sellers, rng): { state: GameState; sales: Partial<Record<ProductId, number>>; revenue: number; customers: number; served: number; leftQueue: number; stockouts: number; satisfaction: number; bySegment: Partial<Record<SegmentId, number>>; soldOutAt: Slot | null }` — slot by slot, segment by segment, basket purchases with substitution (§6), oldest lots first with their age-based quality, contracts excluded; updates shop reputation (5 % toward the day's mean satisfaction if ≥ 10 customers) and loyalty (§6).
 
-- [ ] **Step 1: Write failing tests**: 0 managers → toggle refused; `auto_prix` with demand 4× capacity and ε 2 → price ×2; capacity 0 → price unchanged and finite (Review Focus 3); `auto_recrutement` with full seats → no hire; `auto_equipement` with cash 0 → unchanged; cash never negative after 1 000 calls with all automations on.
+- [ ] **Step 1: Write failing tests** with a fixed rng (`() => 0.5` → noise 1): Les Tilleuls on a Monday morning, habitants visitors = `260 × 1 × 0.5` = 130; same with rain = 110.5; share with quality 0.85, price index 1, reputation 50 vs Martin (0.7, 0.9, 55) matches the §6 formula to 4 decimals; price 2 × reference lowers baguette purchase probability by `2^(−1.6)`; stock of 10 baguettes for 130 habitants → 10 sold, stockouts > 0, satisfaction lower than with enough stock; one seller for 200 morning customers → `leftQueue` > 0 for actifs (patience 1) before habitants (1.2); all slots closed → 0 customers, no NaN (Review Focus 2); reputation moves 5 % toward satisfaction.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add manager automations ».
+- [ ] **Step 5: Commit** « Add customer choice, sales and reputation ».
 
-### Task 8: Events
+### Task 6: Founder and staff
 
-**Files:**
-- Create: `src/systems/events.ts`
-- Test: `tests/events.test.ts`
+**Files:** Create `src/systems/founder.ts`, `src/systems/staff.ts`. Test `tests/staff.test.ts`, `tests/founder.test.ts`.
 
 **Interfaces:**
-- `EVENT_LIFETIME = 120`; `eligibleEvents(s): EventDef[]` (era ≥ minEra, sector match); `tickEvents(s): GameState` (spawn at `nextEventAt` with seeded choice; expire; next = clock + 240 + rng × 240 after resolve or expiry); `amountM(s): Decimal`, `amountI(s): Decimal` (§14); `choiceAvailable(s, i): boolean` (cash/ideas costs affordable); `resolveEvent(s, i): GameState` (seeded chance; effects; `eventsResolved + 1`); `describeChoice(s, i): string` (French, amounts formatted).
+- `founder.ts`: `autoHours(s): { production: number; sales: number; admin: number }` (production = minutes needed by the plan beyond employees, capped; sales = open slot hours of his shop if no seller; admin = needed admin; total ≤ 14); `founderWorker(s, hours): Worker | null` (null during burn-out); `updateFounder(s, worked: { production: number; sales: number; admin: number }): GameState` (§1 energy, XP, burn-out, `stats.burnouts`).
+- `staff.ts`: `present(s, shopId, day): Employee[]` (not resting, not sick, not burnt out); `workersFor(s, shopId): Worker[]` (bakers, pâtissiers, apprentis with 7 h × 60 × speed × morale factor × trait factors); `sellersFor(s, shopId, slot): number`; `generateCandidates(s, rng): Candidate[]` (Mondays, stage ≥ 2, §9); `hire(s, candidateId, shopId): GameState`; `fire(s, employeeId): GameState` (severance after trial); `answerRaise(s, employeeId, accept: boolean): GameState`; `setRestDays(s, employeeId, days)`; `updateStaff(s, workedHours: Record<string, number>, rng): GameState` (§9 morale, sickness, XP and level-ups with raise request, resignation with 14-day notice, departures on `leavingDay`, apprentice promotion after 365 days); `dailyWages(s): number` (Σ salary × 1,45 / 30, overtime × 1,25).
 
-- [ ] **Step 1: Write failing tests**: none in era 1; era 2 spawns deterministically by seed; expiry without effect schedules the next in [240, 480]; `commande` adds M = max(10, revenue × 300); unaffordable cost → choice unavailable and `resolveEvent` returns the same object; expired event → same object; effect `attrait ×1,5 pendant 10 min` changes appeal then expires; `prix_casses` « Suivre » multiplies every line price by 0.9 within clamps.
+- [ ] **Step 1: Write failing tests**: 12 h worked → energy −24; 4 h → +5; rest day → +15; 7th consecutive day → extra −3; energy 0 → burn-out until day + 7, `founderWorker` null, energy back to 50 after; founder XP 80 h of pain from level 2 → level 3; employee at morale 20 has 1 % daily resignation chance (`max(0,(30−20)/30) × 3 %`) — check with rng 0.005 → resigns with `leavingDay = day + 14`; loyal never below 40; fiable never sick; daily wage of a level-1 vendeur = 1700 × 1.45 / 30; firing on day 10 costs 0, on day 40 costs one month salary; candidates only on Mondays at stage ≥ 2, four of them; burnt-out founder as the only worker → `workersFor` empty and the day still resolves (Review Focus 3 — asserted in Task 9's day test).
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add events ».
+- [ ] **Step 5: Commit** « Add founder energy and individual employees ».
 
-### Task 9: Journal and achievements
+### Task 7: Finance
 
-**Files:**
-- Create: `src/systems/progress.ts`; finish the checks left `false` in Task 2.
-- Test: `tests/progress.test.ts`
+**Files:** Create `src/systems/finance.ts`. Test `tests/finance.test.ts`.
 
 **Interfaces:**
-- `currentObjective(s): ObjectiveDef | null`; `checkProgress(s, ctx?: { offlineSeconds: number }): GameState` (at most one objective per call, every newly met achievement; rewards applied; renown rewards add to `renown` and `renownEver`); `newlyEarned(prev, next): string[]` (French toasts).
+- `overdraftLimit(s): number` (§1); `monthlyPayment(principal, rate, months): number` (§13 annuity); `canBorrow(s, id, amount): boolean`; `maxLoan(s, id): number`; `borrow(s, id, amount): GameState`; `repay(s, loanId): GameState`; `dailyCosts(s): { wages: number; agios: number; marketing: number }`; `monthlyCosts(s): { rent: number; loans: number; insurance: number; accountant: number; panneau: number }` (on the 1st); `applyCosts(s, kind: 'day' | 'month'): GameState`; `yearlyTax(s): GameState` (1 January, 25 % of `yearResult` if positive); `checkSolvency(s): GameState` — counts `overdraftDays`; at 30 → sets `event = { id: 'sauvegarde' }` (first time) or performs liquidation (second time: `newGame` with cash 1 000, founder skills kept, `liquidations + 1`, achievements/objectives kept); `acceptSafeguard(s): GameState` (§13); `valuation(s): number`; `canRaise(s, investor)`, `raiseFunds(s, investor)`.
 
-- [ ] **Step 1: Write failing tests**: objective 1 met after 10 sales → index 1 and cash +10; objective 11 uses profit/s ≥ 1; objective 32 uses valuation ≥ 1e7; achievement `prix_max` (≥ 1 u/s at ≥ 300 %), `rachat_3`, `fraicheur`, `absence_8h` via ctx; end of journal returns null and stays put.
+- [ ] **Step 1: Write failing tests**: `monthlyPayment(50000, 0.045, 60)` ≈ 932.12 (to the cent); prêt d'honneur once, at stage 1 only; prêt de création limited to 4 × cash and 80 000; overdraft −600 at stage 1 is beyond the 500 limit; 30 days beyond → `event.id` `'sauvegarde'`; accepting suspends payments 6 months then +10 %, reputation −15, cash back to 0; a second 30-day breach → liquidation: stage 1, cash 1 000, founder pain level kept, `liquidations` 1, the next `resolveDay` works (Review Focus 1); agios on −1 000 = 1000 × 0.12 / 365 per day; tax on 1 January 2028 = 25 % of a positive 2027 result, nothing when negative; valuation = 36 × mean monthly result + cash − debts.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add journal and achievements ».
+- [ ] **Step 5: Commit** « Add loans, overdraft, taxes and bankruptcy ».
 
-### Task 10: Tick, offline and saves
+### Task 8: Rivals, events, contracts
 
-**Files:**
-- Create/rewrite: `src/core/tick.ts`, `src/core/offline.ts`, `src/core/save.ts`
-- Test: `tests/tick.test.ts`, `tests/save.test.ts`
+**Files:** Create `src/systems/rivals.ts`, `src/systems/events.ts`, `src/systems/contracts.ts`. Test `tests/rivals.test.ts`, `tests/events.test.ts`, `tests/contracts.test.ts`.
 
 **Interfaces:**
-- `tick(s, dt, { online: boolean; progress?: boolean }): GameState` — order: `applyEconomy`, clock += dt, drop expired effects, `runAutomations` once per whole second crossed, `tickEvents` if online, `checkProgress` unless `progress === false`. `dt ≤ 0` → same object.
-- `offlineCapSeconds(s)`, `simulateOffline(s, seconds)` (steps of `max(10, total / 2000)`, progress checked once at the end, `longestOffline` updated).
-- `serialize`, `deserialize` (validates the new shape), `saveGame`, `exportSave`, `importSave`, `loadGame(storage, now, seed): { state; offlineSeconds; previous? }` with keys `empire-save` / `empire-save-backup`.
+- `rivals.ts`: `rivalsIn(s, district): RivalState[]` (open, not closed); `recordShares(s, shares: Partial<Record<RivalId, number>>): GameState`; `monthlyRivals(s, rng): GameState` (§8 price moves, promos, closures after 3 months under 5 %, 50 % replacement after 6 months).
+- `events.ts`: `rollEvent(s, rng): GameState` (12 %, at most one per 4 days, stage and condition filters, never while another is pending); `resolveEvent(s, choice: number, rng): GameState` (applies the choice, clears `event`); `eventChoices(s): { label: string; detail: string }[]`; built-in non-random events `sauvegarde`, `raise_request`, `resignation_notice` shown through the same card.
+- `contracts.ts`: `monthlyOffers(s, rng): GameState` (stage 3, 0–2 offers from §12 templates); `acceptContract(s, id)`; `deliverContracts(s, shopId): { state; delivered: number; missed: number; revenue: number; penalties: number }` (taken from stock before customers, workdays only).
 
-- [ ] **Step 1: Write failing tests**: `dt 0` same object; tick advances clock and cash; automations run once per second; no event offline; 24 h offline in < 1 s (wall clock) and capped at 8 h by default; round-trip of `1e400` cash; corrupt text, truncated JSON and `version: 2` → new game + backup stored (Review Focus 5); clock backwards (`lastTick` in the future) → offline 0, no crash.
+- [ ] **Step 1: Write failing tests**: a rival whose share fell 20 % lowers its price index by 0.05 or starts a promo; never below 0.7; closes after 3 months under 5 %; no event at stage 1 except stage-1 events; no two events within 4 days; `travaux` « Demander une indemnité » adds 800 € and a 14-day visitors ×0.7 effect; `hygiene` fines 500 € only without chambre froide and > 3 products thrown yesterday; an event choice that costs more than cash + overdraft room is still allowed but `detail` warns « découvert » (ruling allowed: events never block the turn); contract missing a delivery charges the penalty.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add tick, offline progress and saves ».
+- [ ] **Step 5: Commit** « Add rival behaviour, events and business contracts ».
 
-### Task 11: Resale, talents and sectors
+### Task 9: The day
 
-**Files:**
-- Create: `src/systems/resale.ts`
-- Test: `tests/resale.test.ts`
+**Files:** Create `src/systems/day.ts`, `src/systems/actions.ts`, `src/systems/stages.ts`. Test `tests/day.test.ts`, `tests/actions.test.ts`.
 
 **Interfaces:**
-- `renownGain(s): Decimal` (§13 formula with ownership); `canResell(s): boolean` (era 3, valuation ≥ 1e7, gain ≥ 1); `availableSectors(s): SectorId[]` (by `renownEver`); `resell(s, sector: SectorId, now: number): GameState` — new company in that sector (first product of the sector), cash `20 × 10^capital`, reputation `20 + 10 × notoriete`, keeps the first `visionnaire` research ids in purchase order when they exist in the new sector or are common, resets effects/event, `resales + 1`, adds the sector to `sectorsFounded`.
-- `talentCost(s, id): number` (`base × 2^level`); `canBuyTalent`, `buyTalent`.
+- `DayReport { day: number; weather: string; byShop: { shopId: string; customers: number; served: number; leftQueue: number; stockouts: number; sales: Partial<Record<ProductId, number>>; revenue: number; made: Partial<Record<ProductId, number>>; thrown: number; limits: string[]; satisfaction: number; share: number; soldOutAt: Slot | null }[]; revenue: number; costs: number; result: number; cash: number; founderEnergy: number; alerts: Alert[]; reasons: string[] /* top 3 French sentences */ }`, `Alert { kind: 'ingredients' | 'overdraft' | 'resignation' | 'energy' | 'raise' | 'mission' | 'event'; text: string; blocking: boolean }`.
+- `day.ts`: `resolveDay(s: GameState): { state: GameState; report: DayReport }` — refuses (returns same state and a report with one blocking alert) when `s.event` is pending. Order (design « Le tour »): deliveries → standing orders → (Mondays) candidates → for each shop: workers, production (lab production first at stage 3, then delivery to shops if livreurs suffice), contracts, sales → product ageing → staff and founder updates → daily costs; 1st of month: monthly costs, rivals, contract offers, month report; 1 January: tax → solvency → event roll for tomorrow → effects cleanup → `checkProgress` (Task 11 hook; identity until then) → history (keep 60) → `day + 1`. `reasons` picks the three largest of: stockouts, queue losses, thrown products, low quality, high prices, closed slots, rival promo, weather, burn-out.
+  - `advanceUntil(s, target: 'monday' | 'month-end'): { state; reports: DayReport[]; stoppedBy: Alert | null }` — loop `resolveDay`; stop after a day whose report has a blocking alert, an event pending, or an objective completed; never runs a day while an event is pending (Review Focus 4).
+  - `suggestedPlan(s, shopId): Partial<Record<ProductId, number>>` (needs `logiciel` or a gérant: mean sales of the same weekday over the last 2 weeks × 1,1, rounded).
+- `actions.ts` (all pure, impossible → same object): `setPrice(s, product, price)` (clamped 0,25–4 × reference, cents); `setPlan(s, shopId, product, qty)`; `toggleSlot(s, shopId, slot)`; `toggleDay(s, shopId, weekday)`; `setFounderHours(s, hours | 'auto')`; `setFounderShop(s, shopId)`; `buyTraining(s, id)`; `buyEquipment(s, shopId | 'lab', id)` (replaces and refunds 30 %); `setStandingOrder(s, rule)`; `removeStandingOrder(s, ingredient)`.
+- `stages.ts`: `canOpenShop(s, district): boolean`; `openShop(s, district): GameState` (stage 1 → 2: closes the stall, moves the kitchen equipment, needs 8 market days; stage 3: 2nd and 3rd shop); `canCreateCompany(s)`, `createCompany(s)` (§12); `openLab(s)`; `assignManager(s, shopId, employeeId)`.
 
-- [ ] **Step 1: Write failing tests**: valuation 1e7 with ownership 1 → 10 renown; same valuation with ownership 0.612 → floor(10 × 0.612^0.4) = 8; valuation below 1e7, or a gain of 0 → `resell` returns the same object (Review Focus 4); resale into `applis` refused below 10 renownEver; after resale era 1, garage, line `appli`, renown kept, talents kept; `capital` 2 → starting cash 2 000; `visionnaire` 1 keeps the first research bought; talent cost doubles.
+- [ ] **Step 1: Write failing tests**: from `newGame(1)` with a plan of 60 baguettes and 30 croissants and enough supermarket ingredients, resolving Monday→Wednesday gives market sales only on Wednesday (day 2) and `stats.marketDays` 1; resolving a day while an event is pending returns the same state with a blocking alert; `advanceUntil('monday')` from Wednesday resolves 5 days unless an event appears (seeded case where an event appears on day 3 stops there); 30 days with no plan and no sales at stage 2 with a 1 400 € rent run without error and push cash into overdraft; burn-out founder alone at stage 1: 7 days resolve, stall sells nothing, rent/fees still counted (Review Focus 3); a day with 3 shops, 20 employees and a lab resolves in < 50 ms (mean of 30 days); `reasons` mentions « rupture » when stockouts dominate; `openShop('tilleuls')` refused before 8 market days, then sets stage 2, pays 25 000 + 4 200; `createCompany` requires 20 000 € last-month revenue and 3 employees; `setPrice(s,'baguette',10)` → 4.80.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** « Add resale, talents and sector unlocks ».
+- [ ] **Step 5: Commit** « Add day resolution, player actions and growth stages ».
 
-### Task 12: UI shell, street scene and product lines
+### Task 10: Saves
 
-Use superpowers:frontend-design for the visual pass (direction in the design « Rendu »).
+**Files:** Rewrite `src/core/save.ts`. Test `tests/save.test.ts`.
+
+**Interfaces:** `SAVE_KEY = 'empire-save'`, `BACKUP_KEY = 'empire-save-backup'`, `MIGRATIONS`, `serialize(s): string`, `deserialize(text): GameState | null` (validates version, day, cash, founder, shops array, staff array), `saveGame(storage, s)`, `exportSave(s): string`, `importSave(text): GameState | null`, `loadGame(storage, seed): GameState` (missing → new game; invalid or future version → backup + new game).
+
+- [ ] **Step 1: Write failing tests**: round-trip of a 200-day game is deep-equal; export/import round-trip; corrupt text, truncated JSON, `version: 2`, and an object missing `shops` → backup written and a new game (Review Focus 5); `importSave('garbage')` → null.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [ ] **Step 5: Commit** « Add saves, export and import ».
+
+### Task 11: Journal and achievements
+
+**Files:** Create `src/systems/progress.ts`; remove every `// Task N` placeholder left in content. Test `tests/progress.test.ts`.
+
+**Interfaces:** `currentObjective(s): ObjectiveDef | null`; `checkProgress(s, report?: DayReport): GameState` (at most one objective per day, every met achievement, cash rewards); `newlyEarned(prev, next): string[]`. Monthly figures read from `s.months` (last complete month) and `s.monthDraft`.
+
+- [ ] **Step 1: Write failing tests**: objective 2 completes after the first market day with sales and pays 50 €; objective 9 reads last month's revenue ≥ 1 000; objective 21 uses the share in the shop's district ≥ 25 %; `zero_gaspi` after 7 open days without thrown products; `burnout` after a burn-out; `phenix` after reaching stage 2 with `liquidations ≥ 1`; `noel` sums revenue 18–24 December; end of journal → `currentObjective` null and nothing changes.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [ ] **Step 5: Commit** « Add journal missions and achievements ».
+
+### Task 12: Interface — day screen and street
+
+Use superpowers:frontend-design for the visual pass (design « Rendu »).
 
 **Files:**
-- Rewrite: `src/ui/game.svelte.ts` (store: `state`, `rates`, `tab`, `toasts`, `offlineSeconds`, `offlineGains`, `question`, `dispatch`, `replace`, `ask`, `start`, `persist`, `dismissOffline`), `src/ui/App.svelte`, `src/ui/style.css`, `src/ui/labels.ts`.
-- Create: `src/ui/components/TopBar.svelte` (cash, profit/s, ideas, reputation, era and zone), `StreetScene.svelte` (SVG: sky by local hour, the player's building by premises, three rival shopfronts that disappear when bought, passers-by count from demand, lit windows at night; `prefers-reduced-motion` stops animation), `ProductCard.svelte` (capacity vs demand bar, price slider 25–400 % step 5 with live margin, artisans ±, equipment ×1/×10/Max, recipe quality, freshness / trend badge), `LinesTab.svelte`, `Toasts.svelte`, `OfflineBanner.svelte`, keep `ConfirmDialog.svelte`.
+- Rewrite: `src/ui/game.svelte.ts` (store: `state`, `lastReport`, `reports` of the current advance, `tab`, `toasts`, `question`; `dispatch(fn)`, `nextDay()`, `advance(target)`, `replace`, `ask`, `start` (load), `persist` after every day and every action), `src/ui/App.svelte`, `src/ui/style.css`, `src/ui/labels.ts`.
+- Create: `TopBar.svelte` (date, weather icon, cash with overdraft colour, reputation, founder energy bar, stage), `StreetScene.svelte` (SVG: the player's shop drawn by stage and equipment — stall with parasol, then shopfront with awning and vitrine; rival shopfronts with their names, greyed when closed; passers-by count from the last report; sky by season and weather; `prefers-reduced-motion` honoured), `DayPanel.svelte` (today's plan per product with stock, ingredient sufficiency warnings, prices, open slots, founder hours; buttons **Jour suivant**, **Jusqu'à lundi**, **Jusqu'à la fin du mois**), `DayReport.svelte` (yesterday: customers, sales, revenue, result, thrown, stockouts, queue, the 3 reasons, alerts), `EventCard.svelte` (blocking modal card with choices and details), `Toasts.svelte`.
 
-- [ ] **Step 1: Implement** the store and components; tabs Entreprise · Équipe · Recherche · Finances · Journal · Revente (from era 3 or after a resale) · Options.
+- [ ] **Step 1: Implement**; tabs: Journée · Produits · Stocks · Équipe · Boutique · Finances · Journal · Options (Équipe from stage 2).
 - [ ] **Step 2: Run** `npm run check && npm run build` → 0 errors.
-- [ ] **Step 3: Browser check** (Playwright on `vite preview`, 1280×800 and 390×844): page loads with no console error, cash grows over 3 s, price slider changes the shown demand, no horizontal overflow on mobile; look at screenshots in light and dark.
-- [ ] **Step 4: Commit** « Add the Empire interface: street scene and product lines ».
+- [ ] **Step 3: Browser check** (Playwright on `vite preview`, 1280×800 and 390×844): load without console errors; set a plan, buy supermarket ingredients, press Jour suivant three times, the report changes and Wednesday shows sales; no horizontal overflow on mobile; screenshots light and dark reviewed.
+- [ ] **Step 4: Commit** « Add the Empire day screen and street scene ».
 
-### Task 13: UI tabs
+### Task 13: Interface — management tabs
 
-**Files:**
-- Create: `src/ui/components/TeamTab.svelte` (roles, hire/fire, seats, premises move, automations toggles), `ResearchTab.svelte` (grouped by era, status badges), `FinanceTab.svelte` (valuation, loans, rounds, rival buyouts, era advance card), `EventCard.svelte`, `Journal.svelte` (current mission with progress, achievements), `ResaleTab.svelte` (gain preview, sector choice, talents), `OptionsTab.svelte` (save, export with Copy button, import, double-confirm reset through `game.ask`).
+**Files:** Create `ProductsTab.svelte` (recipes, prices with margin per unit, quality, trainings), `StockTab.svelte` (ingredients, lots and expiry, suppliers, orders, standing orders), `TeamTab.svelte` (employees with level, traits, morale, salary, rest days, raise requests, fire; candidates; founder skills; gérant assignment), `ShopTab.svelte` (opening hours, equipment, marketing, open shop / create company / lab; district map at stage 3 with the three possible shops), `FinanceTab.svelte` (monthly reports as simple bar rows, loans with schedule, overdraft status, valuation and investors, safeguard state), `JournalTab.svelte` (current mission with progress, achievements), `OptionsTab.svelte` (save, export with Copy button, import, double-confirm new game).
 
 - [ ] **Step 1: Implement.**
 - [ ] **Step 2: Run** `npm run check && npm run build` → 0 errors.
-- [ ] **Step 3: Browser check** with a generated era-3 save injected by `addInitScript`: every tab renders, an event can be resolved, a resale completes and returns to era 1 in the chosen sector, export text round-trips through import; no console error.
-- [ ] **Step 4: Commit** « Add team, research, finance, journal, resale and options tabs ».
+- [ ] **Step 3: Browser check** with a stage-3 save generated by `scripts/make-test-save.ts` and injected with `addInitScript`: every tab renders, hire a candidate, take a loan, resolve an event card, export → import round-trip, no console error.
+- [ ] **Step 4: Commit** « Add products, stock, team, shop, finance, journal and options tabs ».
 
-### Task 14: Pacing bot and tuning
+### Task 14: Bot and balancing
 
-**Files:**
-- Create: `src/sim/bot.ts` (`runBot(hours, { resell?: boolean; step?: number }): { milestones: Record<string, number>; final: GameState }`), `scripts/pacing.ts` (`npm run pacing -- <hours>`), `scripts/make-test-save.ts`, `tests/pacing.test.ts`.
-- Modify: content values as needed, and the content doc to match.
+**Files:** Create `src/sim/bot.ts`, `scripts/pacing.ts` (`npm run pacing -- <days>`), `scripts/make-test-save.ts`, `tests/pacing.test.ts`. Modify content values and the content doc to match.
 
 **Interfaces:**
-- Bot each step: resolve the first available event choice; buy research greedily when affordable; follow the current mission when it names an action; set prices with `clearingPrice`; then best gain/cost among hire, equipment, quality, campaign, premises, era advance; take loans when the payback is under 30 min; resell when renown gain ≥ max(5, renownEver); buy cheapest talents.
+- `runBot(days, style: 'careful' | 'reckless', seed?): { milestones: Record<string, number /* day */>; final: GameState; bankrupt: boolean }`. Careful bot: plan = yesterday's sales × 1,1 (+10 % after a stockout, −10 % after waste); prices at reference, +5 % when sold out before midday 3 days running; standing orders covering 4 days; first event choice that does not exceed the overdraft; trainings when affordable with 2 months of costs kept; opens the shop in the best affordable district once the mission asks; hires when the founder works > 10 h or queues lose > 5 % of customers; buys equipment when a limit binds 3 days in a row; takes the prêt d'honneur and the prêt de création. Reckless bot: prices 50 %, hires 6 people at stage 2, buys every equipment.
 
-- [ ] **Step 1: Run** the bot for 48 h, note milestones; tune content until the Global Constraints pacing targets hold.
-- [ ] **Step 2: Write `tests/pacing.test.ts`** (bot 12 h, 30 s steps, ×1.5 tolerance): first purchase < 30 s, first research < 5 min, era 2 in [45 min, 2 h], era 3 in [3 h, 8 h], no gap over 30 min between missions before era 3, and either a resale in the run or a valuation trend that reaches 1e7 before 48 h (checked with `npm run pacing -- 48` by hand, recorded in the ledger).
-- [ ] **Step 3: Run** `npm test && npm run build` → all pass.
-- [ ] **Step 4: Commit** « Tune Empire pacing with a simulation bot ».
+- [ ] **Step 1: Run** the careful bot for 3 years and the reckless one for 1 year; tune content until the Global Constraints pacing targets hold; update the content doc.
+- [ ] **Step 2: Write `tests/pacing.test.ts`** (careful bot 2 game years, seeds 1 and 2): first profitable day ≤ day 7; stage 2 between day 30 and day 92; stage 3 between day 365 and day 730; never bankrupt; reckless bot (1 year, seed 1) reaches a safeguard or liquidation.
+- [ ] **Step 3: Run** `npm test && npm run build` → pass.
+- [ ] **Step 4: Commit** « Balance Empire with a simulation bot ».

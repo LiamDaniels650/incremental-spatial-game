@@ -2,148 +2,135 @@
 
 ## Intention
 
-Un jeu où l'on vit l'ascension d'un entrepreneur : de la première fournée vendue depuis un garage jusqu'au conglomérat, puis à la dynastie. Il doit tenir des années, et sans fin si on ajoute du contenu. Il remplace entièrement le jeu de base spatiale (gardé dans l'historique git).
+Un jeu de **gestion** où l'on crée et fait grandir une entreprise, décision après décision : d'un étal au marché jusqu'à un groupe, puis une carrière d'entrepreneur à travers plusieurs secteurs. Il doit pouvoir durer des années, et sans fin si on ajoute du contenu. Il remplace entièrement le jeu de base spatiale (gardé dans l'historique git).
 
-Le joueur revient quelques minutes plusieurs fois par jour ; l'entreprise tourne pendant son absence. Mais chaque visite propose de vraies décisions : prix, recrutements, recherche, financement, réponses aux événements, rachat de concurrents. Le jeu penche vers l'incrémental, avec une couche de gestion qui compte.
+Le temps avance **jour par jour, quand le joueur le décide**. Chaque journée est simulée en détail (production, clients, ventes, pertes, équipe, concurrents, trésorerie) et se résume en un rapport. Les erreurs coûtent : ruptures, invendus, démissions, découvert, jusqu'à la faillite.
 
-Choix validés par l'utilisateur : mélange incrémental + gestion, ères successives (garage → boutique → PME → groupe → multinationale → conglomérat → dynastie), marché avec concurrents, financement (emprunts, investisseurs, bourse), employés qui automatisent, revente de l'entreprise comme prestige, secteurs générés à l'infini après les ères écrites, rendu illustré (une rue / une ville qui se remplit de tes bâtiments). Base technique de l'ancien jeu conservée (grands nombres, sauvegarde, absence, joueur automatique d'équilibrage).
+Choix de l'utilisateur : plus gestion qu'incrémental ; avancer jour par jour manuellement ; employés individuels ; stock et fournisseurs ; clients par groupes ; concurrents pilotés par le jeu ; emprunts, découvert, investisseurs, faillite possible avec sauvetage ; croissance par décisions (deuxième boutique, emplacement, nouveaux produits, production centrale) ; carrière d'un secteur à l'autre ; rendu illustré (une rue, puis la carte de la ville) ; base technique de l'ancien jeu réutilisée là où elle sert.
 
 ## Objectifs
 
-- Une boucle courte satisfaisante (acheter, voir les chiffres monter) et une boucle longue (revendre, changer de secteur, débloquer des talents).
-- Chaque ère ajoute un métier à gérer, jamais seulement des chiffres plus gros.
-- Chaque secteur a sa propre mécanique (pas seulement d'autres noms).
-- Du contenu ajoutable sous forme de données typées, sans toucher au moteur.
-- Joli : une scène illustrée vivante, des chiffres lisibles.
+- Des décisions qui ont des conséquences visibles le lendemain, et des tendances visibles sur le mois.
+- De la profondeur par systèmes qui s'influencent : prix ↔ clients ↔ réputation ↔ équipe ↔ trésorerie.
+- Chaque étape de croissance ajoute un métier à gérer.
+- Du contenu en données typées (produits, groupes de clients, quartiers, employés, événements, secteurs), ajoutable sans toucher au moteur.
+- Lisible : comprendre en un coup d'œil pourquoi la journée a été bonne ou mauvaise.
 
 ## Non-objectifs et anti-objectifs
 
-- Pas de serveur, pas de compte, pas de multijoueur : tout tourne dans le navigateur, sauvegarde locale + export.
-- Pas de tableur : si l'écran principal ressemble à Excel, c'est raté.
-- Pas de blocage possible : le fondateur travaille toujours, la trésorerie ne descend jamais sous zéro.
-- Pas de punition hors ligne : l'absence ne fait jamais perdre d'argent.
+- Pas de temps réel ni de progression hors ligne : rien ne se passe quand on ne joue pas.
+- Pas de serveur ni de compte : tout dans le navigateur, sauvegarde locale + export.
+- Pas de tableur : chaque chiffre important a une explication en une phrase.
+- Pas de micro-gestion obligatoire : tout ce qui se répète peut devenir une consigne permanente.
+- Pas de hasard injuste : les mauvaises surprises s'annoncent ou se préviennent.
 
 ## Approches envisagées
 
-1. **Incrémental pur** (chiffres, achats, prestige) : simple à équilibrer, mais répétitif — c'est ce que l'utilisateur ne veut pas.
-2. **Gestion pure** (tycoon détaillé, employés individuels, comptabilité) : profond mais long à chaque visite, et injouable sur des années sans automatisation.
-3. **Mélange retenu** : économie incrémentale (production, équipements géométriques, prestige) pilotée par des décisions de gestion (prix contre demande, part de marché contre concurrents, dette et dilution), que l'on automatise progressivement avec des managers.
+1. **Incrémental** (le jeu du plan précédent) : refusé, l'utilisateur veut de la gestion.
+2. **Gestion en temps réel avec pause** : vivant, mais l'utilisateur veut choisir quand le temps passe.
+3. **Retenue : gestion au tour par tour, un tour = un jour**, avec des consignes permanentes et des raccourcis « jusqu'à lundi » / « jusqu'à la fin du mois » qui s'arrêtent à chaque décision nécessaire.
 
 ## Ce que décide la technique
 
-Svelte 5 + TypeScript + Vite, `break_eternity.js` pour les nombres, moteur pur et immuable, contenu en données typées, Vitest, joueur automatique pour le rythme. On garde de l'ancien projet : `decimal`, `format`, `rng`, le principe de sauvegarde versionnée avec copie de secours, la simulation d'absence par pas, le store Svelte, la fenêtre de confirmation dans le jeu. Tout le reste est effacé.
+Svelte 5 + TypeScript + Vite, Vitest. Moteur pur et déterministe : `resolveDay(state) → { state, report }`, hasard tiré d'une graine stockée dans la partie (même partie, mêmes choix → même résultat). Plus besoin de grands nombres ni de simulation d'absence : on retire `break_eternity.js` et on garde `rng`, la sauvegarde versionnée avec copie de secours, l'export/import, le stockage sûr et la fenêtre de confirmation dans le jeu.
 
-## Le jeu en détail
+## Le jeu
 
-### Ressources
+### Le tour
 
-- **Trésorerie (€)** — jamais négative.
-- **Idées** — points de recherche produits par le fondateur et les chercheurs.
-- **Réputation** (0–100) — monte quand la demande est servie et la qualité bonne, baisse en cas de ruptures et d'événements.
-- **Renommée** — monnaie de prestige gagnée en revendant une entreprise.
+Le joueur prépare la journée (plan de production, prix, horaires, commandes, équipe), puis clique **Jour suivant**. Le moteur simule, dans l'ordre :
 
-### Une entreprise
+1. livraisons des fournisseurs arrivées ce matin ;
+2. production : le plan est réalisé dans la limite des heures de travail, de la capacité du four et des ingrédients ;
+3. ouverture : les clients de chaque groupe arrivent, choisissent entre toi et les concurrents, achètent ce qui leur plaît dans ce qui reste ;
+4. fermeture : invendus vieillis d'un jour, produits périmés jetés ;
+5. équipe : heures, fatigue, moral, expérience, éventuelles démissions ;
+6. argent : recettes, ingrédients consommés, salaires et charges du jour ; le 1er du mois : loyers, mensualités, assurances ; le 1er janvier : impôt sur les bénéfices ;
+7. concurrents : ajustements de prix, promotions, ouvertures, faillites ;
+8. tirage d'un éventuel événement pour le lendemain matin.
 
-On dirige une entreprise dans un **secteur** (Boulangerie au départ, Studio d'applis et Atelier de mode ensuite). Elle possède des **lignes de produits** ; chaque ligne a :
+Le **rapport du jour** dit : clients venus, ventes, chiffre d'affaires, marge, pertes, ruptures, clients partis à cause de la file, humeur de l'équipe, trésorerie, et les trois raisons principales du résultat. Un **rapport mensuel** donne le compte de résultat, la trésorerie et l'évolution des parts de marché.
 
-- des **artisans** affectés (production) ;
-- un niveau d'**équipement** (multiplie la production ; coût géométrique) ;
-- un niveau de **recette / qualité** (payé en idées ; augmente l'attrait) ;
-- un **prix** réglé par le joueur, de 25 % à 400 % du prix de référence.
+Raccourcis : **Jusqu'à lundi**, **Jusqu'à la fin du mois**. Ils s'arrêtent sur un événement, une alerte (rupture d'ingrédient prévue, découvert, démission annoncée, fondateur épuisé) ou une mission accomplie.
 
-### Formules (par ligne i)
+### Le fondateur
 
-- Capacité : `cap = (fondateur_i + artisans_i × cadence_i) × (1 + 0,5 × équip_i) × 2^floor(équip_i / 10) × multProduction × efficacitéÉquipe`. Le fondateur produit 0,4 u/s sur la première ligne débloquée.
-- Attrait : `A = (1 + 0,15 × qualité_i) × (1 + 0,25 × campagne) × (1 + 0,05 × commerciaux) × (0,5 + réputation/100) × modSecteur_i × multAttrait`.
-- Part de marché : `part = A / (A + Σ forces des concurrents du secteur)`.
-- Demande : `D = marché_i × zone × (1 / multPrix)^ε_i × part`.
-- Ventes : `min(cap, D)` ; pas de stock.
-- Recette : `ventes × prixRef × multPrix` ; coût : `ventes × coûtUnitaire`.
-- Charges : salaires de tous les employés + loyer des locaux + intérêts.
-- Bénéfice/s = Σ recettes − coûts − charges. La trésorerie ne descend pas sous 0 : si elle est à 0 et le bénéfice négatif, l'équipe tourne au prorata de ce qu'on peut payer (`efficacitéÉquipe`), le fondateur jamais.
-- Réputation : tend vers `cible = 20 + 50 × tauxServi + 30 × min(1, qualitéMoyenne/10)` avec une constante de temps de 10 min.
+Le joueur est aussi un travailleur : il choisit chaque jour son rôle (boulanger, vendeur, gestion) et ses heures. Il a une **énergie** (0–100) : longues journées et semaines sans repos la vident ; en dessous de 30, sa production baisse ; à 0, burn-out de 7 jours. Ses **compétences d'entrepreneur** (négociation, management, marketing, gestion) progressent en pratiquant et le suivent dans sa carrière.
 
-Le prix est la décision centrale : trop bas, on vend tout mais à perte de marge ; trop haut, la demande s'effondre (élasticité ε). Quand la capacité dépasse la demande, baisser le prix ; sinon, le monter. Un manager « auto-prix » le fait à partir de l'ère 2.
+### Production et stock
+
+Chaque produit a une recette (ingrédients par unité, minutes de travail, place au four), une durée de conservation et un prix de référence. Le **plan de production** fixe les quantités du jour (par défaut, celles de la veille). Les invendus de la veille se vendent moins bien ; à la fin de leur durée de conservation, ils sont jetés (pertes affichées).
+
+La **qualité** d'un produit vient du savoir-faire de qui le fabrique, de la gamme d'ingrédients (standard, bio, premium) et de l'équipement.
+
+### Ingrédients et fournisseurs
+
+Ingrédients en stock, commandés à des fournisseurs (prix, délai de livraison, gamme, minimum de commande). Commande ponctuelle ou **consigne de réassort** (« maintenir au moins X »). Une alerte prévient quand le stock ne suffira pas au plan de demain.
+
+### Clients
+
+Plusieurs **groupes de clients** (habitants, actifs, familles, gourmets, étudiants, entreprises), avec pour chacun : nombre par quartier, jours et heures de passage, sensibilité au prix, à la qualité, à l'attente, et un panier de produits préférés.
+
+Chaque client choisit une boutique selon un score : qualité, prix par rapport à la référence, réputation, distance (quartier), fidélité. Il achète ensuite son panier dans ce qui reste ; s'il manque un produit, il en prend parfois un autre, sinon il repart déçu. Si la file est trop longue (pas assez de vendeurs), il part.
+
+La **réputation** suit la satisfaction des clients (qualité, attente, ruptures, prix jugés justes), avec un bouche-à-oreille qui amène ou fait fuir des clients sur les semaines suivantes.
 
 ### Équipe
 
-Les employés occupent la capacité des **locaux**. Frais de recrutement croissants (`frais × 1,07^n`), salaire continu.
+Des **employés individuels**, recrutés parmi des candidats renouvelés chaque semaine. Chacun a un nom, un métier, un niveau (1 à 5 étoiles), une vitesse, un salaire, un moral (0–100) et un ou deux traits (Matinal, Perfectionniste, Rapide, Souriant, Fiable, Ambitieux, Râleur, Apprenant…). Ils gagnent de l'expérience et montent de niveau, demandent des augmentations, se fatiguent avec les heures supplémentaires, peuvent tomber malades ou démissionner (avec préavis) si leur moral s'effondre. Contrat à 35 h par défaut, heures supplémentaires payées 25 % de plus. Charges patronales : 45 % du salaire brut.
 
-| rôle | effet | à partir de |
-|---|---|---|
-| Artisan | produit sur une ligne | ère 1 |
-| Chercheur | 0,1 idée/s | ère 1 |
-| Commercial | +5 % d'attrait sur toutes les lignes | ère 1 |
-| Manager | prend en charge une automatisation | ère 2 |
+### Boutique, horaires, équipement
 
-Automatisations : auto-prix, auto-équipement, auto-recrutement, auto-recherche, auto-mises à jour (applis).
-
-### Locaux
-
-Un seul local à la fois, qu'on agrandit ; chacun est un bâtiment différent dans la scène.
-
-### Ères (jalon 1 : 1 à 3)
-
-| ère | nom | zone (marché ×) | ce qu'elle ajoute |
-|---|---|---|---|
-| 1 | Garage | Quartier ×1 | produits, prix, équipement, artisans, chercheurs, recherche |
-| 2 | Boutique | Ville ×10 | managers et automatisations, événements, emprunts, campagnes plus hautes |
-| 3 | PME | Région ×100 | investisseurs et dilution, rachat de concurrents, valorisation, revente |
-| 4 | Groupe | Pays ×1 000 | plusieurs filiales de secteurs différents en même temps (jalon 2) |
-| 5 | Multinationale | Monde ×10⁴ | carte des pays, devises, implantations (jalon 3) |
-| 6 | Conglomérat | ×10⁵ | bourse, holdings, influence (jalon 4) |
-| 7 | Dynastie | — | héritiers : un deuxième prestige au-dessus de la revente (jalon 5) |
-
-Au-delà : secteurs et marchés générés (noms, paramètres et mécanique tirés d'une graine), pour que le jeu ne finisse jamais.
+Jours et horaires d'ouverture réglables. Équipements achetés ou améliorés : four (capacité), pétrin (minutes de travail économisées), vitrine (présentation, conservation), chambre froide (+1 jour de conservation), caisse (vitesse de service).
 
 ### Concurrents
 
-Trois concurrents nommés par secteur, avec une force d'attrait multipliée par 3 à chaque ère. Les événements les font réagir (baisse de prix, campagne). En ère 3, on peut **racheter** un concurrent : il disparaît pour cette entreprise.
+Des boutiques concurrentes dans chaque quartier, avec leurs prix, leur qualité et leur style (pas chère, haut de gamme, chaîne, supermarché). Chaque mois elles ajustent leurs prix selon leurs ventes ; elles lancent des promotions, ouvrent près de chez toi, ou ferment quand elles perdent trop.
 
-### Mécaniques de secteur
+### Argent
 
-- **Boulangerie** : produits bon marché, gros volumes ; secteur d'apprentissage.
-- **Studio d'applis** : coût unitaire presque nul, prix élevés ; chaque ligne perd de la **fraîcheur** (attrait ×0,2 à ×1, −1 % par 18 s) ; une mise à jour, payée en idées, la remet à 1.
-- **Atelier de mode** : **saisons** de 15 min ; un produit débloqué est « tendance » (×2,5), un autre « démodé » (×0,6), tirés par la graine.
+- Trésorerie de départ : économies personnelles.
+- **Découvert autorisé** avec agios ; au-delà, les paiements échouent.
+- **Prêts** : prêt d'honneur sans intérêt au début ; prêts bancaires accordés selon les résultats des trois derniers mois ; mensualités.
+- **Investisseurs** (étape 3) : de l'argent contre une part de l'entreprise.
+- **Faillite** : après 30 jours au-delà du découvert autorisé, on propose une **procédure de sauvegarde** (dettes gelées 6 mois, plan de remboursement imposé, réputation en baisse). Un deuxième échec, c'est la liquidation : la carrière continue, mais cette entreprise est perdue.
 
-### Financement
+### Étapes de l'entreprise (jalon 1 : boulangerie, étapes 1 à 3)
 
-- **Emprunts** (ère 2) : offres de 10 k€, 100 k€, 1 M€, 10 M€ ; intérêts continus ; remboursables à tout moment ; la dette réduit la valorisation.
-- **Investisseurs** (ère 3) : trois levées (amorçage 10 %, série A 15 %, série B 20 %) ; argent = valorisation × part × 1,2 ; la part détenue baisse.
-- **Valorisation** = `trésorerie − dette + 1 800 × max(0, bénéfice/s) × multiple d'ère (1 ; 1,5 ; 2)`.
+| étape | nom | ce qu'elle ajoute |
+|---|---|---|
+| 1 | Les débuts | cuisine chez soi + étal au marché deux jours par semaine ; recettes, prix, ingrédients, énergie du fondateur |
+| 2 | La boutique | un local dans un quartier choisi, horaires, employés, équipement, fournisseurs, concurrents proches, prêts |
+| 3 | La petite entreprise | jusqu'à 3 boutiques sur la carte, un laboratoire central qui livre les boutiques, des gérants qui appliquent tes consignes, des contrats avec des entreprises, investisseurs |
+| 4 | Le groupe | filiales, plusieurs secteurs (jalon 2) |
+| 5 | L'international | pays, devises (jalon 3) |
+| 6 | Le conglomérat | bourse, rachats (jalon 4) |
 
-### Revente (prestige)
+**Carrière** (jalon 2) : vendre son entreprise et en fonder une autre dans un nouveau secteur (studio d'applis, atelier de mode, restaurant…), en gardant ses compétences d'entrepreneur, sa réputation personnelle et une partie de sa fortune. Au-delà des secteurs écrits, des secteurs générés à partir de briques (produits, clients, contraintes) pour que le jeu ne finisse jamais.
 
-À partir de l'ère 3, avec une valorisation ≥ 10 M€ : on revend. `renommée = floor(10 × (valorisation × part détenue / 10⁷)^0,4)`. On repart en ère 1 avec une nouvelle entreprise, en choisissant le secteur parmi ceux débloqués. Conservé : renommée, talents, journal, succès, statistiques. Bonus permanent : `+2 % de recettes par point de renommée gagné au total`, et des **talents** à acheter avec la renommée. Les secteurs se débloquent par la renommée totale (Studio d'applis à 10, Atelier de mode à 50).
+### Événements
 
-### Événements (ère 2+)
-
-Toutes les 4 à 8 min, une carte avec 2 ou 3 choix, qui expire au bout de 2 min sans effet. Effets : argent, idées, réputation, multiplicateurs temporaires, réactions des concurrents. Certains sont propres à un secteur ou à une ère.
+Une carte le matin, avec 2 ou 3 choix et leurs conséquences annoncées quand elles sont certaines. Commandes spéciales (gâteau de mariage), inspection d'hygiène, panne de four, grève des transports, canicule, critique gastronomique, employé malade, offre d'un fournisseur, travaux dans la rue, fête de quartier…
 
 ### Journal et succès
 
-Une mission à la fois qui guide jusqu'à la première revente ; des succès (+1 % de recettes chacun).
-
-### Absence
-
-Plafond 8 h (+4 h par niveau du talent Patience, 24 h avec la recherche « Gérant de confiance »), simulée par pas, résumé au retour. Pas d'événements hors ligne.
+Une mission à la fois guide l'apprentissage puis la croissance ; des succès récompensent les exploits et les styles de jeu.
 
 ## Rendu
 
-Une **scène de rue illustrée** occupe le haut de l'écran Entreprise : ton local (garage, atelier, boutique avec auvent, entrepôt, usine, siège) au centre, les vitrines des concurrents autour, des passants dont le nombre suit la demande, un ciel qui suit l'heure réelle (matin, jour, soir, nuit avec fenêtres allumées). Dessinée en SVG par le code, en aplats.
+L'écran principal montre **la rue** (étape 1–2) puis **la carte de la ville** (étape 3) : ta boutique dessinée selon son équipement et sa vitrine, les concurrents autour, des passants plus ou moins nombreux selon la journée, le ciel selon la saison et la météo du jour. Dessous : la préparation de la journée (plan de production, prix, stocks), un gros bouton **Jour suivant**, et le rapport de la veille. Onglets : Journée, Produits, Stocks, Équipe, Boutique, Finances, Journal, Options.
 
-Dessous, les lignes de produits en cartes larges : production, demande, prix (curseur), marge, boutons d'achat ×1 / ×10 / Max. Onglets : Entreprise, Équipe, Recherche, Finances, Journal, Revente, Options.
-
-Direction visuelle (à affiner à l'implémentation, compétence frontend-design) : thème clair et chaud de façade de rue (enduit, pavés, auvents rayés), une encre bleu nuit pour le texte, un vert « billet » pour l'argent qui pousse, un jaune doré d'accent ; titres dans une typo d'enseigne, chiffres en chiffres tabulaires. Mode sombre : la même rue la nuit. Utilisable sur téléphone.
+Direction visuelle (à affiner avec la compétence frontend-design) : rue de petite ville, aplats chauds de façades et d'auvents, une encre bleu nuit pour le texte, un vert « billet » pour ce qui rapporte, un rouge brique pour les pertes ; une typographie d'enseigne pour les titres et des chiffres tabulaires. Mode sombre : la rue au soir. Utilisable sur téléphone.
 
 ## Laissé au constructeur
 
-- Les valeurs exactes du contenu (fichier de contenu du jalon 1) sont des points de départ ; le joueur automatique les règle. Cibles : premier achat en moins de 30 s, première recherche en moins de 5 min, ère 2 entre 45 min et 2 h, ère 3 entre 3 h et 8 h, première revente entre 8 h et 48 h, jamais plus de 30 min sans mission accomplie avant l'ère 3.
+- Les valeurs du contenu (fichier de contenu du jalon 1) sont des points de départ réglés par un joueur automatique. Cibles : une première journée rentable dans la première semaine de jeu ; la boutique (étape 2) entre 1 et 3 mois de jeu ; l'étape 3 entre 1 et 2 ans de jeu ; un joueur raisonnable ne fait pas faillite, un joueur imprudent si ; chaque journée se résout en moins de 50 ms.
 - Le détail des illustrations.
 
 ## Décisions prises par Claude (à vérifier)
 
-- Pas de stock : on ne produit que ce qui se vend (plus lisible, et évite un mécanisme d'entrepôt dès l'ère 1).
-- Employés comptés par rôle, pas individuels (les « talents » nommés viendront avec l'ère Groupe).
-- Un seul local à la fois.
+- Raccourcis « jusqu'à lundi » et « jusqu'à la fin du mois », qui s'arrêtent sur toute décision à prendre.
+- Le jalon 1 approfondit **un seul secteur** (boulangerie, étapes 1 à 3) ; la carrière et les autres secteurs arrivent au jalon 2.
+- Calendrier réel (mois de 28 à 31 jours, jours de la semaine, saisons), partie commençant le lundi 1er mars 2027.
+- Euros arrondis au centime ; pas de TVA ; impôt sur les bénéfices 25 % une fois par an.
 - Le nom du jeu : « Empire ».
