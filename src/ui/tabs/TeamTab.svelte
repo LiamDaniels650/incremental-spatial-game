@@ -2,7 +2,7 @@
   import { formatMoney } from '../../core/format';
   import type { Employee, FounderSkill } from '../../core/types';
   import { DISTRICTS } from '../../content/districts';
-  import { EMPLOYER_CHARGES, ROLES, TRAITS } from '../../content/staff';
+  import { EMPLOYER_CHARGES, ROLES, TRAITS, XP_PER_LEVEL } from '../../content/staff';
   import { setFounderShop } from '../../systems/actions';
   import { assignManager } from '../../systems/stages';
   import { answerRaise, fire, hire, moveEmployee, setRestDays, severance } from '../../systems/staff';
@@ -38,7 +38,7 @@
   </header>
   <div class="skills">
     {#each SKILLS as [k, label]}
-      <div class="skill"><span class="muted">{label}</span><strong class="num">niveau {s.founder.skills[k].level}</strong><span class="bar"><span style:width={`${s.founder.skills[k].level >= 5 ? 100 : Math.min(100, (s.founder.skills[k].xp / (40 * s.founder.skills[k].level)) * 100)}%`}></span></span></div>
+      <div class="skill"><span class="muted">{label}</span><strong class="num">niveau {s.founder.skills[k].level}</strong><span class="bar"><span style:width={`${s.founder.skills[k].level >= 5 ? 100 : Math.min(100, (s.founder.skills[k].xp / (XP_PER_LEVEL.founder * s.founder.skills[k].level)) * 100)}%`}></span></span></div>
     {/each}
     <div class="skill"><span class="muted">Énergie</span><strong class="num">{Math.round(s.founder.energy)}/100</strong><span class="muted small">{s.founder.consecutiveDays} jours d’affilée{s.founder.burnoutUntil !== null ? ' · en arrêt' : ''}</span></div>
   </div>

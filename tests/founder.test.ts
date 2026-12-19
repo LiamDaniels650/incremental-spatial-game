@@ -37,8 +37,9 @@ test('vitesse réduite sous 30 d\u2019énergie', () => {
   expect(w.speed).toBeCloseTo(0.8, 6);
 });
 
-test('80 heures de pain font passer le fondateur du niveau 2 au niveau 3', () => {
-  const s = game({ founder: { skills: { pain: { level: 2, xp: 80 } } } as never });
+test('300 heures de pain font passer le fondateur du niveau 2 au niveau 3', () => {
+  expect(updateFounder(game({ founder: { skills: { pain: { level: 2, xp: 80 } } } as never }), work(0)).founder.skills.pain.level).toBe(2);
+  const s = game({ founder: { skills: { pain: { level: 2, xp: 300 } } } as never });
   const after = updateFounder(s, work(0));
   expect(after.founder.skills.pain).toEqual({ level: 3, xp: 0 });
 });
@@ -49,15 +50,44 @@ test('heures de vente et de gestion donnent de l\u2019expérience', () => {
   expect(after.founder.skills.gestion.xp).toBe(2);
 });
 
-test('répartition automatique : vente sur les créneaux ouverts, jamais plus de 14 h', () => {
+test('répartition automatique : au-delà de 14 h, la fournée garde au moins la moitié des heures restantes', () => {
   const market = game({ day: 2, shops: [{ ...game().shops[0], plan: { baguette: 2000 } }] });
   const h = autoHours(market);
-  expect(h.sales).toBe(7);
-  expect(h.production + h.sales + h.admin).toBeLessThanOrEqual(14);
   expect(h.admin).toBeCloseTo(0.5, 6);
+  expect(h.production).toBeCloseTo(6.75, 6);
+  expect(h.sales).toBeCloseTo(6.75, 6);
+  expect(h.production + h.sales + h.admin).toBeCloseTo(14, 6);
+});
+
+test('marché du mercredi : 7 h de vente et toute la fournée quand elle tient dans la journée', () => {
+  const market = game({ day: 2, shops: [{ ...game().shops[0], plan: { baguette: 100 } }] });
+  const h = autoHours(market);
+  expect(h.sales).toBe(7);
+  expect(h.production).toBeCloseTo(100 * 1.2 * 1.1 / 60, 6);
+});
+
+test('boutique tenue seul : toute la fournée est faite, la vente prend le reste de la journée', () => {
+  const shop = { ...game().shops[0], id: 'b-tilleuls', district: 'tilleuls' as const, slots: [true, true, true, false] as [boolean, boolean, boolean, boolean], openDays: [false, true, true, true, true, true, false], plan: { baguette: 200 } };
+  const h = autoHours(game({ day: 1, stage: 2, shops: [shop], founder: { ...game().founder, shopId: 'b-tilleuls' } }));
+  expect(h.production).toBeCloseTo(200 * 1.2 * 1.1 / 60, 6);
+  expect(h.sales).toBeCloseTo(14 - 0.5 - h.production, 6);
 });
 
 test('jour sans boutique ouverte : la gestion attend, c\u2019est un jour de repos', () => {
   expect(autoHours(game({ day: 0 }))).toEqual({ production: 0, sales: 0, admin: 0 });
   expect(autoHours(game({ day: 0, adminBacklog: 12 })).admin).toBeCloseTo(12.5, 6);
+});
+
+test('les heures automatiques de fournée couvrent tout le plan malgré l’arrondi', () => {
+  const s = game({ day: 2, shops: [{ ...game().shops[0], plan: { baguette: 101 } }] });
+  const h = autoHours(s);
+  expect(h.production * 60).toBeGreaterThanOrEqual(101 * 1.2 * 1.1 - 1e-9);
+});
+
+test('avec un vendeur, le temps libre du fondateur va au comptoir, jusqu’à une journée de 8 h', () => {
+  const shop = { ...game().shops[0], id: 'b-tilleuls', district: 'tilleuls' as const, slots: [true, true, true, false] as [boolean, boolean, boolean, boolean], openDays: [false, true, true, true, true, true, false], plan: { baguette: 100 } };
+  const seller = { id: 'v', firstName: 'A', lastName: 'B', role: 'vendeur' as const, level: 2, xp: 0, speed: 1, traits: [], salary: 1800, morale: 70, shopId: 'b-tilleuls', restDays: [6, 0] as [number, number], hiredDay: 0, sickUntil: null, leavingDay: null, raiseRequested: false, lastRaiseDay: 0 };
+  const h = autoHours(game({ day: 1, stage: 2, shops: [shop], staff: [seller], founder: { ...game().founder, shopId: 'b-tilleuls' } }));
+  expect(h.production).toBeCloseTo(100 * 1.2 * 1.1 / 60, 2);
+  expect(h.sales).toBeCloseTo(8 - h.production - h.admin, 6);
 });

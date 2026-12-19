@@ -6,9 +6,9 @@ Points de départ réglés ensuite par le joueur automatique (voir la conception
 
 - Partie commencée le **lundi 1er mars 2027**. Calendrier réel (mois de 28–31 jours, années bissextiles).
 - Trésorerie de départ : **3 000 €**. Découvert autorisé : 500 € (étape 1), 3 000 € (étape 2), 15 000 € (étape 3). Agios : 12 %/an sur le solde négatif, comptés chaque jour.
-- **Fondateur** : énergie 100 ; maximum 14 h de travail par jour ; compétences de départ pain 2, pâtisserie 1, vente 2, gestion 1. Chaque jour il répartit ses heures entre production, vente et gestion (répartition automatique proposée par défaut).
+- **Fondateur** : énergie 100 ; maximum 14 h de travail par jour ; compétences de départ pain 2, pâtisserie 1, vente 2, gestion 1. Chaque jour il répartit ses heures entre production, vente et gestion (répartition automatique proposée par défaut : la gestion due d'abord, puis la fournée — au moins la moitié des heures restantes si la journée dépasse 14 h —, puis la vente s'il n'y a pas de vendeur ; avec un vendeur présent, le fondateur aide au comptoir jusqu'à une journée de 8 h).
 - Énergie, chaque jour : −4 par heure au-delà de 6 h ; +5 si 6 h ou moins ; +15 un jour sans travail ; −3 supplémentaires par jour à partir du 7e jour consécutif travaillé. Sous 30 : vitesse ×(0,6 + 0,4 × énergie/30). À 0 : burn-out, indisponible 7 jours, puis énergie 50.
-- Expérience : 1 point par heure pratiquée dans une compétence ; niveau n → n+1 à `40 × n` points (fondateur) ou `60 × n` (employés) ; niveau maximum 5.
+- Expérience : 1 point par heure pratiquée dans une compétence ; niveau n → n+1 à `150 × n` points (fondateur) ou `400 × n` (employés) — réglé au simulateur : à 40/60, un employé atteignait le niveau 5 en 4 mois et la masse salariale explosait ; niveau maximum 5.
 
 ## 2. Journée
 
@@ -120,16 +120,16 @@ Capacité d'un créneau : `Σ vendeurs présents × 30 clients/h × heures du cr
 
 ## 7. Quartiers
 
-Visiteurs de base par jour (avant jour, créneau, saison, météo, bruit).
+Visiteurs de base par jour (avant jour, créneau, saison, météo, bruit). Les quartiers de boutique ont été multipliés par 1,5 au simulateur (le marché ne change pas) : sans cela, une boutique bien tenue ne couvrait pas son loyer et ses salaires.
 
 | id | quartier | habitants | actifs | familles | gourmets | étudiants | loyer/mois | pas-de-porte | concurrents |
 |---|---|---|---|---|---|---|---|---|---|
 | `marche` | Marché du centre (étal) | 90 | 0 | 40 | 15 | 0 | — | — | fournil_marche |
-| `tilleuls` | Les Tilleuls (résidentiel) | 260 | 30 | 120 | 25 | 20 | 1 400 | 25 000 | martin |
-| `centre` | Centre-ville | 200 | 220 | 120 | 80 | 60 | 3 200 | 60 000 | patisserie_marche, pains_co |
-| `affaires` | Quartier d'affaires | 40 | 480 | 0 | 60 | 0 | 3 800 | 70 000 | pains_co, snack_express |
-| `campus` | Campus | 80 | 40 | 0 | 0 | 420 | 1 600 | 30 000 | superette |
-| `gare` | Gare | 100 | 260 | 60 | 30 | 120 | 3 000 | 55 000 | relais_gare, pains_co |
+| `tilleuls` | Les Tilleuls (résidentiel) | 390 | 45 | 180 | 40 | 30 | 1 400 | 25 000 | martin |
+| `centre` | Centre-ville | 300 | 330 | 180 | 120 | 90 | 3 200 | 60 000 | patisserie_marche, pains_co |
+| `affaires` | Quartier d'affaires | 60 | 720 | 0 | 90 | 0 | 3 800 | 70 000 | pains_co, snack_express |
+| `campus` | Campus | 120 | 60 | 0 | 0 | 630 | 1 600 | 30 000 | superette |
+| `gare` | Gare | 150 | 390 | 90 | 45 | 180 | 3 000 | 55 000 | relais_gare, pains_co |
 
 Ouvrir une boutique : pas-de-porte + dépôt de garantie (3 mois de loyer, rendu à la fermeture). Le loyer est dû le 1er de chaque mois.
 
@@ -225,8 +225,8 @@ Un seul équipement par catégorie (le nouveau remplace l'ancien, revendu 30 % d
 
 ## 12. Étapes
 
-- **Étape 2 « La boutique »** : choisir un quartier (§7), payer pas-de-porte + dépôt. Condition : avoir vendu sur au moins 8 jours de marché. L'étal s'arrête.
-- **Étape 3 « La petite entreprise »** : « Créer une société » (1 500 €), condition : chiffre d'affaires ≥ 20 000 € sur le dernier mois complet et au moins 3 employés. Débloque : 2e et 3e boutiques, le **laboratoire central** (40 000 €, loyer 1 200 €/mois : la production se fait au laboratoire et doit être livrée, 1 livreur pour 2 boutiques ; sans livreur, une boutique n'est pas livrée), les **gérants** (une boutique où le fondateur ne travaille pas doit avoir un gérant ; il applique le plan suggéré, avec une erreur de ±(30 % − 5 % × niveau)), les contrats d'entreprise, les investisseurs.
+- **Étape 2 « La boutique »** : choisir un quartier (§7), payer pas-de-porte + dépôt. Condition : avoir vendu sur au moins 10 jours de marché. L'étal s'arrête. La boutique est louée avec son fournil : elle a au moins un four ventilé pro (on garde le four de l'étal s'il est meilleur).
+- **Étape 3 « La petite entreprise »** : « Créer une société » (1 500 €), condition : un premier exercice (365 jours de boutique), chiffre d'affaires ≥ 20 000 € sur le dernier mois complet et au moins 3 employés. Débloque : 2e et 3e boutiques, le **laboratoire central** (40 000 €, loyer 1 200 €/mois : la production se fait au laboratoire et doit être livrée, 1 livreur pour 2 boutiques ; sans livreur, une boutique n'est pas livrée), les **gérants** (une boutique où le fondateur ne travaille pas doit avoir un gérant ; il applique le plan suggéré, avec une erreur de ±(30 % − 5 % × niveau)), les contrats d'entreprise, les investisseurs.
 - **Contrats d'entreprise** (étape 3) : chaque 1er du mois, 0 à 2 offres. Un contrat : client (hôtel, café, entreprise), produit, quantité par jour ouvré, prix unitaire (0,8 à 1 × référence), durée 3 mois, pénalité 2 × la valeur d'une livraison manquée. Exemples nommés : Hôtel Bellevue (croissants 60/jour), Café des Arts (cookies 40/jour), Cabinet Durand (plateaux 2/jour), Lycée Victor-Hugo (pains au chocolat 120/jour en période scolaire).
 
 ## 13. Argent

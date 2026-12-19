@@ -3,11 +3,11 @@ import type { DistrictDef, RivalDef } from './types';
 
 export const DISTRICTS: Record<DistrictId, DistrictDef> = {
   marche: { id: 'marche', name: 'Marché du centre', description: 'Un étal le mercredi et le samedi matin.', visitors: { habitants: 90, familles: 40, gourmets: 15 }, rent: 0, keyMoney: 0, rivals: ['fournil_marche'], market: true },
-  tilleuls: { id: 'tilleuls', name: 'Les Tilleuls', description: 'Quartier résidentiel calme, beaucoup de familles.', visitors: { habitants: 260, actifs: 30, familles: 120, gourmets: 25, etudiants: 20 }, rent: 1400, keyMoney: 25000, rivals: ['martin'] },
-  centre: { id: 'centre', name: 'Centre-ville', description: 'Passant, varié, cher, et deux concurrents sérieux.', visitors: { habitants: 200, actifs: 220, familles: 120, gourmets: 80, etudiants: 60 }, rent: 3200, keyMoney: 60000, rivals: ['patisserie_marche', 'pains_co'] },
-  affaires: { id: 'affaires', name: 'Quartier d’affaires', description: 'Des centaines d’actifs le midi, désert le week-end.', visitors: { habitants: 40, actifs: 480, gourmets: 60 }, rent: 3800, keyMoney: 70000, rivals: ['pains_co', 'snack_express'] },
-  campus: { id: 'campus', name: 'Campus', description: 'Des étudiants nombreux et fauchés, vide l’été.', visitors: { habitants: 80, actifs: 40, etudiants: 420 }, rent: 1600, keyMoney: 30000, rivals: ['superette'] },
-  gare: { id: 'gare', name: 'Gare', description: 'Un flot continu de voyageurs pressés.', visitors: { habitants: 100, actifs: 260, familles: 60, gourmets: 30, etudiants: 120 }, rent: 3000, keyMoney: 55000, rivals: ['relais_gare', 'pains_co'] },
+  tilleuls: { id: 'tilleuls', name: 'Les Tilleuls', description: 'Quartier résidentiel calme, beaucoup de familles.', visitors: { habitants: 390, actifs: 45, familles: 180, gourmets: 40, etudiants: 30 }, rent: 1400, keyMoney: 25000, rivals: ['martin'] },
+  centre: { id: 'centre', name: 'Centre-ville', description: 'Passant, varié, cher, et deux concurrents sérieux.', visitors: { habitants: 300, actifs: 330, familles: 180, gourmets: 120, etudiants: 90 }, rent: 3200, keyMoney: 60000, rivals: ['patisserie_marche', 'pains_co'] },
+  affaires: { id: 'affaires', name: 'Quartier d’affaires', description: 'Des centaines d’actifs le midi, désert le week-end.', visitors: { habitants: 60, actifs: 720, gourmets: 90 }, rent: 3800, keyMoney: 70000, rivals: ['pains_co', 'snack_express'] },
+  campus: { id: 'campus', name: 'Campus', description: 'Des étudiants nombreux et fauchés, vide l’été.', visitors: { habitants: 120, actifs: 60, etudiants: 630 }, rent: 1600, keyMoney: 30000, rivals: ['superette'] },
+  gare: { id: 'gare', name: 'Gare', description: 'Un flot continu de voyageurs pressés.', visitors: { habitants: 150, actifs: 390, familles: 90, gourmets: 45, etudiants: 180 }, rent: 3000, keyMoney: 55000, rivals: ['relais_gare', 'pains_co'] },
 };
 
 export const DISTRICT_ORDER = Object.keys(DISTRICTS) as DistrictId[];

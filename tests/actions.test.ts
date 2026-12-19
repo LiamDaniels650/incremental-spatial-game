@@ -54,9 +54,9 @@ test('heures du fondateur et commandes permanentes', () => {
   expect(removeStandingOrder(s, 'farine').standingOrders).toHaveLength(0);
 });
 
-test('ouvrir la boutique : 8 jours de marché, pas-de-porte + 3 mois de loyer', () => {
-  expect(canOpenShop(game({ cash: 40000, stats: { marketDays: 7 } }), 'tilleuls')).toBe(false);
-  const ready = game({ cash: 40000, stats: { marketDays: 8 }, shops: [{ ...game().shops[0], equipment: { four: 'four_ventile', petrin: 'petrin' } }] });
+test('ouvrir la boutique : 10 jours de marché, pas-de-porte + 3 mois de loyer', () => {
+  expect(canOpenShop(game({ cash: 40000, stats: { marketDays: 9 } }), 'tilleuls')).toBe(false);
+  const ready = game({ cash: 40000, stats: { marketDays: 10 }, shops: [{ ...game().shops[0], equipment: { four: 'four_ventile', petrin: 'petrin' } }] });
   expect(canOpenShop(ready, 'tilleuls')).toBe(true);
   expect(canOpenShop(ready, 'marche')).toBe(false);
   const s = openShop(ready, 'tilleuls');
@@ -71,8 +71,9 @@ test('ouvrir la boutique : 8 jours de marché, pas-de-porte + 3 mois de loyer', 
   expect(canOpenShop(s, 'centre')).toBe(false);
 });
 
-test('créer la société : 20 000 € de CA le mois dernier et 3 employés', () => {
-  const base = game({ stage: 2, cash: 5000, shops: [{ ...game().shops[0], id: 'b-tilleuls', district: 'tilleuls' }], months: [{ ...emptyMonth(0), revenue: 21000 }] });
+test('créer la société : un an de boutique, 20 000 € de CA le mois dernier et 3 employés', () => {
+  const base = game({ stage: 2, day: 400, flags: { boutique_jour: 30 }, cash: 5000, shops: [{ ...game().shops[0], id: 'b-tilleuls', district: 'tilleuls' }], months: [{ ...emptyMonth(0), revenue: 21000 }] });
+  expect(canCreateCompany({ ...base, day: 394, staff: [emp('a'), emp('b'), emp('c')] })).toBe(false);
   expect(canCreateCompany({ ...base, staff: [emp('a'), emp('b')] })).toBe(false);
   expect(canCreateCompany({ ...base, staff: [emp('a'), emp('b'), emp('c')], months: [{ ...emptyMonth(0), revenue: 19000 }] })).toBe(false);
   const s = createCompany({ ...base, staff: [emp('a'), emp('b'), emp('c')] });
@@ -125,4 +126,21 @@ test('résoudre un événement avec la graine de la partie', () => {
   expect(a.event).toBeNull();
   expect(a.rng).not.toBe(s.rng);
   expect(resolveEventSeeded(s, 0)).toEqual(a);
+});
+
+test('une boutique s’ouvre avec au moins un four ventilé : le fournil fait partie du bail', () => {
+  const fromStall = openShop(game({ cash: 40000, stats: { marketDays: 10 } }), 'tilleuls');
+  expect(fromStall.shops[0].equipment.four).toBe('four_ventile');
+  const second = openShop(game({ stage: 3, cash: 200000, shops: [{ ...game().shops[0], id: 'b-tilleuls', district: 'tilleuls' }] }), 'centre');
+  expect(second.shops[1].equipment.four).toBe('four_ventile');
+  const better = openShop(game({ cash: 40000, stats: { marketDays: 10 }, shops: [{ ...game().shops[0], equipment: { four: 'four_sole' } }] }), 'tilleuls');
+  expect(better.shops[0].equipment.four).toBe('four_sole');
+});
+
+test('ce qui manque pour le plan du jour ne compte pas les livraisons des jours suivants', () => {
+  const s = game({ day: 2, ingredients: {}, orders: [
+    { supplier: 'grossiste', items: { farine: 50, levure: 1 }, arrives: 4, cost: 50 },
+    { supplier: 'supermarche', items: { farine: 4 }, arrives: 2, cost: 6 },
+  ], shops: [{ ...game().shops[0], plan: { baguette: 40 } }] });
+  expect(missingForPlan(s)).toEqual({ farine: 6, levure: 0.2 });
 });

@@ -2,7 +2,7 @@
 import { dateOf } from '../core/calendar';
 import { roundCents } from '../core/format';
 import type { Candidate, Employee, GameState, RoleId, TraitId } from '../core/types';
-import { EMPLOYER_CHARGES, FIRST_NAMES, HOURS_PER_DAY, LAST_NAMES, OVERTIME_RATE, ROLES, TRAITS, TRIAL_DAYS } from '../content/staff';
+import { EMPLOYER_CHARGES, FIRST_NAMES, HOURS_PER_DAY, LAST_NAMES, OVERTIME_RATE, ROLES, TRAITS, TRIAL_DAYS, XP_PER_LEVEL } from '../content/staff';
 import type { Seller } from './customers';
 import type { Worker } from './production';
 
@@ -150,8 +150,8 @@ export function updateStaff(s: GameState, workedHours: Record<string, number>, r
     }
     // passage de niveau
     if (e.role !== 'apprenti') {
-      while (e.level < 5 && e.xp >= 60 * e.level - 1e-9) {
-        e.xp -= 60 * e.level;
+      while (e.level < 5 && e.xp >= XP_PER_LEVEL.employee * e.level - 1e-9) {
+        e.xp -= XP_PER_LEVEL.employee * e.level;
         e.level += 1;
         e.raiseRequested = true;
         flags.promotions = (flags.promotions ?? 0) + 1;

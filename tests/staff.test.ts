@@ -69,8 +69,9 @@ test('embaucher puis répondre à une demande d\u2019augmentation', () => {
   expect(answerRaise(asking, asking.staff[0].id, false).staff[0].morale).toBe(60);
 });
 
-test('passage de niveau à 60 × niveau points : demande d\u2019augmentation', () => {
-  const s = updateStaff(withStaff([emp({ xp: 59 })], { day: 3 }), { e1: 7 }, () => 0.9);
+test('passage de niveau à 400 × niveau points : demande d\u2019augmentation', () => {
+  expect(updateStaff(withStaff([emp({ xp: 59 })], { day: 3 }), { e1: 7 }, () => 0.9).staff[0].level).toBe(1);
+  const s = updateStaff(withStaff([emp({ xp: 399 })], { day: 3 }), { e1: 7 }, () => 0.9);
   expect(s.staff[0].level).toBe(2);
   expect(s.staff[0].raiseRequested).toBe(true);
   expect(s.flags.promotions).toBe(1);

@@ -126,7 +126,7 @@ export function setAutoPlan(s: GameState, on: boolean): GameState {
 
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
-/** Ingrédients manquants pour tous les plans du jour (stock et commandes en route déduits). */
+/** Ingrédients manquants pour tous les plans du jour (stock et livraisons du jour déduits). */
 export function missingForPlan(s: GameState): Partial<Record<IngredientId, number>> {
   const need: Partial<Record<IngredientId, number>> = {};
   const plans = s.lab ? [s.lab.plan] : s.shops.map(sh => sh.plan);
@@ -135,7 +135,8 @@ export function missingForPlan(s: GameState): Partial<Record<IngredientId, numbe
   }
   const out: Partial<Record<IngredientId, number>> = {};
   for (const [i, q] of Object.entries(need) as [IngredientId, number][]) {
-    const incoming = s.orders.reduce((a, o) => a + (o.items[i] ?? 0), 0);
+    // seules les livraisons d'aujourd'hui servent au plan du jour
+    const incoming = s.orders.filter(o => o.arrives <= s.day).reduce((a, o) => a + (o.items[i] ?? 0), 0);
     const miss = round3(q - ingredientQty(s, i) - incoming);
     if (miss > 0) out[i] = miss;
   }

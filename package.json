@@ -8,7 +8,8 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pacing": "tsx scripts/pacing.ts"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
@@ -23,6 +24,7 @@
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
-    "@fontsource/chakra-petch": "^5.3.1"
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/limelight": "^5.3.1"
   }
 }

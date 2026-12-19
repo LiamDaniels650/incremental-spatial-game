@@ -26,12 +26,16 @@ export const INVESTORS = {
 };
 
 export const STAGE_RULES = {
-  shopMarketDays: 8,
+  shopMarketDays: 10,
   companyRevenue: 20000,
+  /** un premier exercice : un an de boutique avant la société */
+  companyShopDays: 365,
   companyEmployees: 3,
   companyCost: 1500,
   labPrice: 40000,
   labRent: 1200,
   maxShops: 3,
   depositMonths: 3,
+  /** Le fournil fait partie du bail : une boutique a au moins ce four. */
+  shopOven: 'four_ventile' as const,
 };

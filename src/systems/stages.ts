@@ -1,7 +1,8 @@
 // §12 — Étapes : boutique, société, laboratoire, gérants.
 import { roundCents } from '../core/format';
-import type { DistrictId, GameState, Shop } from '../core/types';
+import type { DistrictId, EquipmentId, GameState, Shop } from '../core/types';
 import { DISTRICTS } from '../content/districts';
+import { EQUIPMENT } from '../content/equipment';
 import { STAGE_RULES } from '../content/finance';
 
 export const shopCost = (district: DistrictId) => DISTRICTS[district].keyMoney + STAGE_RULES.depositMonths * DISTRICTS[district].rent;
@@ -14,6 +15,11 @@ export function canOpenShop(s: GameState, district: DistrictId): boolean {
   return false;
 }
 
+function withShopOven(equipment: Shop['equipment']): Shop['equipment'] {
+  const capacity = (id?: EquipmentId) => (id ? EQUIPMENT[id].ovenCapacity ?? 0 : 0);
+  return capacity(equipment.four) >= capacity(STAGE_RULES.shopOven) ? equipment : { ...equipment, four: STAGE_RULES.shopOven };
+}
+
 export function openShop(s: GameState, district: DistrictId): GameState {
   if (!canOpenShop(s, district)) return s;
   const d = DISTRICTS[district];
@@ -22,7 +28,7 @@ export function openShop(s: GameState, district: DistrictId): GameState {
   const id = `b-${district}`;
   const shop: Shop = {
     id, district, slots: [true, true, true, false], openDays: [false, true, true, true, true, true, false],
-    equipment: s.stage === 1 && stall ? { ...stall.equipment } : { four: 'four_domestique' },
+    equipment: withShopOven(s.stage === 1 && stall ? { ...stall.equipment } : {}),
     stock: s.stage === 1 && stall ? stall.stock : {}, plan: s.stage === 1 && stall ? { ...stall.plan } : {},
     reputation: s.stage === 1 && stall ? stall.reputation : 50, loyalty: 0, managerId: null, deposit, serviceBoost: 1,
   };
@@ -44,7 +50,8 @@ const lastMonthRevenue = (s: GameState) => s.months[s.months.length - 1]?.revenu
 const paidStaff = (s: GameState) => s.staff.filter(e => e.salary > 0 && e.leavingDay === null).length;
 
 export function canCreateCompany(s: GameState): boolean {
-  return s.stage === 2 && lastMonthRevenue(s) >= STAGE_RULES.companyRevenue && paidStaff(s) >= STAGE_RULES.companyEmployees && s.cash >= STAGE_RULES.companyCost;
+  const opened = s.flags.boutique_jour;
+  return s.stage === 2 && opened !== undefined && s.day - opened >= STAGE_RULES.companyShopDays && lastMonthRevenue(s) >= STAGE_RULES.companyRevenue && paidStaff(s) >= STAGE_RULES.companyEmployees && s.cash >= STAGE_RULES.companyCost;
 }
 
 export function createCompany(s: GameState): GameState {

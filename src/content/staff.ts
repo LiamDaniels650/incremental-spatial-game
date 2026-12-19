@@ -14,6 +14,8 @@ export const EMPLOYER_CHARGES = 0.45;
 export const OVERTIME_RATE = 1.25;
 export const HOURS_PER_DAY = 7;
 export const TRIAL_DAYS = 30;
+/** Points d'expérience (1 par heure) pour passer du niveau n à n+1 : XP_PER_LEVEL × n. */
+export const XP_PER_LEVEL = { employee: 400, founder: 150 };
 
 export const TRAITS: Record<TraitId, TraitDef> = {
   matinal: { id: 'matinal', name: 'Matinal', description: 'Production +10 %.' },

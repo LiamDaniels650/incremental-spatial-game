@@ -24,10 +24,10 @@ test('prêt d\u2019honneur : une fois, à l\u2019étape 1 seulement', () => {
 });
 
 test('prêt de création : 4 × la trésorerie, 80 000 au plus, au passage à l\u2019étape 2', () => {
-  expect(maxLoan(game({ cash: 5000, stats: { marketDays: 8 } }), 'pret_creation')).toBe(20000);
-  expect(maxLoan(game({ cash: 30000, stats: { marketDays: 8 } }), 'pret_creation')).toBe(80000);
+  expect(maxLoan(game({ cash: 5000, stats: { marketDays: 10 } }), 'pret_creation')).toBe(20000);
+  expect(maxLoan(game({ cash: 30000, stats: { marketDays: 10 } }), 'pret_creation')).toBe(80000);
   expect(maxLoan(game({ cash: 5000, stats: { marketDays: 2 } }), 'pret_creation')).toBe(0);
-  expect(canBorrow(game({ cash: 5000, stats: { marketDays: 8 } }), 'pret_creation', 20001)).toBe(false);
+  expect(canBorrow(game({ cash: 5000, stats: { marketDays: 10 } }), 'pret_creation', 20001)).toBe(false);
 });
 
 test('prêt d\u2019équipement : si les 3 derniers mois sont rentables en moyenne', () => {

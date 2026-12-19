@@ -14,11 +14,11 @@ const tilleuls = (stock: Partial<Record<'baguette' | 'croissant' | 'cookie' | 'c
 const shopGame = (shop: Shop, patch: Partial<GameState> = {}) => game({ stage: 2, shops: [shop], founder: { shopId: 'b1' } as never, rivals: [{ id: 'martin', district: 'tilleuls', priceIndex: 0.9, promoUntil: null, reputation: 55, shareHistory: [], lowMonths: 0, closedSince: null }], ...patch });
 const allDay = (level = 2): Seller[] => [{ id: 'founder', level, hours: [4, 3, 4, 2] }, { id: 'v', level, hours: [4, 3, 4, 2] }, { id: 'w', level, hours: [4, 3, 4, 2] }];
 
-test('Les Tilleuls un lundi matin : 260 × 1 × 0,5 = 130 habitants ; 110,5 sous la pluie', () => {
+test('Les Tilleuls un lundi matin : 390 × 1 × 0,5 = 195 habitants ; 165,75 sous la pluie', () => {
   const s = game();
-  expect(visitors(s, 'tilleuls', 'habitants', 0, half)).toBeCloseTo(130, 6);
-  expect(visitors({ ...s, weather: 'pluie' }, 'tilleuls', 'habitants', 0, half)).toBeCloseTo(110.5, 6);
-  expect(visitors(s, 'tilleuls', 'habitants', 0, () => 0)).toBeCloseTo(117, 6);
+  expect(visitors(s, 'tilleuls', 'habitants', 0, half)).toBeCloseTo(195, 6);
+  expect(visitors({ ...s, weather: 'pluie' }, 'tilleuls', 'habitants', 0, half)).toBeCloseTo(165.75, 6);
+  expect(visitors(s, 'tilleuls', 'habitants', 0, () => 0)).toBeCloseTo(175.5, 6);
 });
 
 test('part de marché : formule logit contre Martin', () => {

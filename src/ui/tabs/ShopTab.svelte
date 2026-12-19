@@ -23,6 +23,7 @@
   const marketing = Object.keys(MARKETING) as MarketingId[];
   const owned = (d: DistrictId) => s.shops.some(sh => sh.district === d);
   const lastRevenue = $derived(s.months[s.months.length - 1]?.revenue ?? 0);
+  const shopDays = $derived(s.flags.boutique_jour === undefined ? 0 : s.day - s.flags.boutique_jour);
   const paid = $derived(s.staff.filter(e => e.salary > 0 && e.leavingDay === null).length);
 
   async function equip(id: EquipmentId) {
@@ -112,6 +113,7 @@
     <div class="req">
       <p>Pour créer la petite entreprise :</p>
       <ul>
+        <li class:good={shopDays >= STAGE_RULES.companyShopDays}>Un premier exercice : {STAGE_RULES.companyShopDays} jours de boutique (actuel : {shopDays})</li>
         <li class:good={lastRevenue >= STAGE_RULES.companyRevenue}>{formatMoney(STAGE_RULES.companyRevenue)} de chiffre d’affaires sur le dernier mois (actuel : {formatMoney(lastRevenue)})</li>
         <li class:good={paid >= STAGE_RULES.companyEmployees}>{STAGE_RULES.companyEmployees} salariés (actuel : {paid})</li>
         <li class:good={s.cash >= STAGE_RULES.companyCost}>{formatMoney(STAGE_RULES.companyCost)} de frais de création</li>
