@@ -114,9 +114,9 @@ export function runStandingOrders(s: GameState): GameState {
 
 // ——— Produits finis ———
 
-export function addProduct(shop: Shop, product: ProductId, qty: number, day: number): Shop {
+export function addProduct(shop: Shop, product: ProductId, qty: number, day: number, q = 0.7): Shop {
   if (qty <= 0) return shop;
-  return { ...shop, stock: { ...shop.stock, [product]: [...(shop.stock[product] ?? []), { qty, made: day }] } };
+  return { ...shop, stock: { ...shop.stock, [product]: [...(shop.stock[product] ?? []), { qty, made: day, q }] } };
 }
 
 export function productQty(shop: Shop, product: ProductId): number {

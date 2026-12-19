@@ -22,7 +22,8 @@ export type Slot = 0 | 1 | 2 | 3;
 
 export type Tier = 'standard' | 'bio' | 'premium';
 export interface Lot { qty: number; expires: number | null; tier: Tier }
-export interface ProductLot { qty: number; made: number }
+/** q = qualité de base à la sortie du four (avant âge et vitrine). */
+export interface ProductLot { qty: number; made: number; q: number }
 
 export interface Shop {
   id: string;
