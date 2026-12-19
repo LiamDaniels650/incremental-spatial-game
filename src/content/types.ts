@@ -3,7 +3,8 @@ import type {
   RivalId, RoleId, SegmentId, Stage, SupplierId, TraitId, TrainingId,
 } from '../core/types';
 
-export type Tier = 'standard' | 'bio' | 'premium';
+export type { Tier } from '../core/types';
+import type { Tier } from '../core/types';
 
 export interface IngredientDef { id: IngredientId; name: string; unit: string; price: number; perishable: boolean }
 

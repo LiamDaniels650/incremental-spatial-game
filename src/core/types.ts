@@ -20,7 +20,8 @@ export type FounderSkill = Craft | 'vente' | 'gestion';
 export type Stage = 1 | 2 | 3;
 export type Slot = 0 | 1 | 2 | 3;
 
-export interface Lot { qty: number; expires: number | null }
+export type Tier = 'standard' | 'bio' | 'premium';
+export interface Lot { qty: number; expires: number | null; tier: Tier }
 export interface ProductLot { qty: number; made: number }
 
 export interface Shop {
