@@ -108,3 +108,19 @@ test('un plan tout juste couvert (à l’arrondi près) ne signale aucune limite
   expect(r.made.baguette).toBe(40);
   expect(r.limits).toEqual([]);
 });
+
+test('sans beurre, les croissants manquent mais les baguettes se font', () => {
+  const r = produce(game({ ingredients: { farine: lots(100), levure: lots(5) } }), 'marche', { baguette: 50, croissant: 20 }, [founder()]);
+  expect(r.made.baguette).toBe(50);
+  expect(r.made.croissant).toBeUndefined();
+  expect(r.limits).toEqual(['ingredients']);
+});
+
+test('un ingrédient partagé et insuffisant réduit d’autant chaque produit qui l’utilise', () => {
+  const s = game({ ingredients: { farine: lots(10), levure: lots(5) } });
+  const r = produce(s, 'marche', { baguette: 40 }, [founder()]);
+  expect(r.made.baguette).toBe(40);
+  const both = produce(game({ ingredients: { farine: lots(5), levure: lots(5) } }), 'marche', { baguette: 40 }, [founder()]);
+  expect(both.made.baguette).toBe(20);
+  expect(both.limits).toEqual(['ingredients']);
+});

@@ -63,15 +63,19 @@ export function produce(s: GameState, shopId: string, plan: Plan, workers: Worke
   const need: Partial<Record<IngredientId, number>> = {};
   for (const [p, q] of items) for (const [i, r] of Object.entries(PRODUCTS[p].recipe) as [IngredientId, number][]) need[i] = (need[i] ?? 0) + q * r;
 
-  // facteur commun = le plus petit rapport disponible / demandé ; les limites citées sont celles qui atteignent ce minimum
+  // Un rapport à un millionième de 1 près est un plan couvert : le bruit de la virgule flottante n'est pas une limite.
+  const cap = (r: number) => { const x = Math.min(1, Math.max(0, r)); return x > 1 - 1e-6 ? 1 : x; };
+  // Four et bras : facteur commun à tout le plan.
   const ratios: [Limit, number][] = [];
-  for (const [i, q] of Object.entries(need) as [IngredientId, number][]) if (q > EPS) ratios.push(['ingredients', ingredientQty(s, i) / q]);
   if (ovenNeed > EPS) ratios.push(['oven', ovenHave / ovenNeed]);
   if (laborNeed > EPS) ratios.push(['labor', laborHave / laborNeed]);
-  // un rapport à un millionième de 1 près est un plan couvert : le bruit de la virgule flottante n'est pas une limite
-  const raw = Math.min(1, ...ratios.map(([, r]) => Math.max(0, r)));
-  const f = raw > 1 - 1e-6 ? 1 : raw;
-  if (f < 1) for (const [l, r] of ratios) if (r <= f + EPS && !limits.includes(l)) limits.push(l);
+  const common = cap(Math.min(1, ...ratios.map(([, r]) => r)));
+  if (common < 1) for (const [l, r] of ratios) if (cap(r) <= common + EPS) limits.push(l);
+  // Ingrédients : chaque produit n'est réduit que par les ingrédients de sa propre recette.
+  const ingRatio: Partial<Record<IngredientId, number>> = {};
+  for (const [i, q] of Object.entries(need) as [IngredientId, number][]) ingRatio[i] = q > EPS ? cap(ingredientQty(s, i) / q) : 1;
+  const factorOf = (p: ProductId) => Math.min(common, ...Object.keys(PRODUCTS[p].recipe).map(i => ingRatio[i as IngredientId] ?? 1));
+  if (Object.values(ingRatio).some(r => (r ?? 1) < 1)) limits.push('ingredients');
 
   let state = s;
   let ovenUsed = 0;
@@ -79,7 +83,7 @@ export function produce(s: GameState, shopId: string, plan: Plan, workers: Worke
   const laborByCraft: Record<Craft, number> = { pain: 0, patisserie: 0 };
   let target: Shop | null = shopId === 'lab' ? null : state.shops.find(sh => sh.id === shopId)!;
   for (const [p, q] of items) {
-    const n = Math.floor(q * f + EPS);
+    const n = Math.floor(q * factorOf(p) + EPS);
     if (n <= 0) continue;
     made[p] = n;
     ovenUsed += n * PRODUCTS[p].oven;
