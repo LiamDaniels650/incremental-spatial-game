@@ -12,9 +12,9 @@
   const unlockNext = $derived(unlockAtNextRefoundation(s));
   const unlockLater = $derived(nextRefoundationUnlock(s));
 
-  function doRefound() {
+  async function doRefound() {
     const msg = `Refonder la station ? Vous gagnez ${formatNumber(gain)} plans. Ressources, modules et recherches repartent de zéro ; plans, améliorations, missions et succès sont conservés.`;
-    if (!confirm(msg)) return;
+    if (!(await game.ask(msg, 'Refonder'))) return;
     game.dispatch(st => refound(st, Date.now()));
     game.selected = null;
     game.tab = 'base';

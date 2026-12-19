@@ -25,6 +25,28 @@ function gainsBetween(prev: GameState, next: GameState): Partial<Record<Resource
   return gains;
 }
 
+/** localStorage s'il est accessible, sinon un stockage en mémoire (navigateur privé, page intégrée). */
+function safeStorage(): Storage {
+  try {
+    const k = '__test__';
+    localStorage.setItem(k, k);
+    localStorage.removeItem(k);
+    return localStorage;
+  } catch {
+    const m = new Map<string, string>();
+    return {
+      get length() { return m.size; },
+      clear: () => m.clear(),
+      getItem: k => m.get(k) ?? null,
+      key: i => [...m.keys()][i] ?? null,
+      removeItem: k => { m.delete(k); },
+      setItem: (k, v) => { m.set(k, String(v)); },
+    };
+  }
+}
+
+export interface Question { text: string; confirm: string; answer: (yes: boolean) => void }
+
 const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 class GameStore {
@@ -36,6 +58,8 @@ class GameStore {
   selected = $state<number | null>(null);
   swapFrom = $state<number | null>(null);
   tab = $state<Tab>('base');
+  question = $state.raw<Question | null>(null);
+  private storage: Storage | null = null;
 
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastSave = 0;
@@ -79,7 +103,8 @@ class GameStore {
 
   start() {
     if (this.timer) return;
-    const { state, offlineSeconds, previous } = loadGame(localStorage, Date.now(), randomSeed());
+    this.storage = safeStorage();
+    const { state, offlineSeconds, previous } = loadGame(this.storage, Date.now(), randomSeed());
     this.state = state;
     this.rates = computeRates(state);
     this.lastSave = Date.now();
@@ -90,6 +115,14 @@ class GameStore {
     this.timer = setInterval(() => this.step(), TICK_MS);
     document.addEventListener('visibilitychange', this.onVisibility);
     window.addEventListener('pagehide', this.persist);
+  }
+
+  /** Demande de confirmation dans le jeu (les boîtes natives sont bloquées dans certaines pages intégrées). */
+  ask(text: string, confirm = 'Confirmer'): Promise<boolean> {
+    this.question?.answer(false);
+    return new Promise(resolve => {
+      this.question = { text, confirm, answer: yes => { this.question = null; resolve(yes); } };
+    });
   }
 
   stop() {
@@ -104,7 +137,7 @@ class GameStore {
   };
 
   persist = () => {
-    try { saveGame(localStorage, this.state); } catch { /* stockage plein ou indisponible */ }
+    try { if (this.storage) saveGame(this.storage, this.state); } catch { /* stockage plein ou indisponible */ }
     this.lastSave = Date.now();
   };
 

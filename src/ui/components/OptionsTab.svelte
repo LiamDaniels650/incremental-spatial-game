@@ -12,10 +12,10 @@
     navigator.clipboard?.writeText(exported).then(() => (message = 'Sauvegarde copiée dans le presse-papiers.'), () => (message = 'Copiez le texte ci-dessous.'));
   }
 
-  function doImport() {
+  async function doImport() {
     const s = importSave(incoming);
     if (!s) { message = 'Ce texte n’est pas une sauvegarde valide. Vérifiez qu’il a été copié en entier.'; return; }
-    if (!confirm('Remplacer la partie en cours par cette sauvegarde ?')) return;
+    if (!(await game.ask('Remplacer la partie en cours par cette sauvegarde ?', 'Importer'))) return;
     game.replace(s);
     incoming = '';
     message = 'Sauvegarde importée.';
@@ -26,9 +26,9 @@
     message = 'Partie sauvegardée.';
   }
 
-  function doReset() {
-    if (!confirm('Effacer toute la progression, refondations et succès compris ?')) return;
-    if (!confirm('Dernière confirmation : la partie sera perdue définitivement. Continuer ?')) return;
+  async function doReset() {
+    if (!(await game.ask('Effacer toute la progression, refondations et succès compris ?', 'Effacer'))) return;
+    if (!(await game.ask('Dernière confirmation : la partie sera perdue définitivement. Continuer ?', 'Tout effacer'))) return;
     game.replace(newGame(Date.now(), Math.floor(Math.random() * 2 ** 31)));
     message = 'Nouvelle partie commencée.';
   }

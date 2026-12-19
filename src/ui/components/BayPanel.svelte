@@ -45,9 +45,10 @@
     game.dispatch(st => ({ ...st, settings: { ...st.settings, buyAmount: a } }));
   }
 
-  function doDemolish() {
+  async function doDemolish() {
     if (index === null || !def) return;
-    if (confirm(`Démolir ${def.name} niveau ${bay!.level} ? Aucun remboursement.`)) game.dispatch(st => demolish(st, index));
+    const i = index;
+    if (await game.ask(`Démolir ${def.name} niveau ${bay!.level} ? Aucun remboursement.`, 'Démolir')) game.dispatch(st => demolish(st, i));
   }
 </script>
 

@@ -16,6 +16,7 @@
   import EventCard from './components/EventCard.svelte';
   import OfflineBanner from './components/OfflineBanner.svelte';
   import Toasts from './components/Toasts.svelte';
+  import ConfirmDialog from './components/ConfirmDialog.svelte';
 
   onMount(() => {
     game.start();
@@ -66,6 +67,7 @@
   </main>
 </div>
 <Toasts />
+<ConfirmDialog />
 
 <style>
   .shell { max-width: 1200px; margin: 0 auto; padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
