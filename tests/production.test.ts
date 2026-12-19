@@ -99,3 +99,12 @@ test('durée de vie allongée par la chambre froide et la vitrine réfrigérée'
   expect(shelfLife(shop, 'baguette')).toBe(2);
   expect(shelfLife(marketStall(), 'baguette')).toBe(1);
 });
+
+test('un plan tout juste couvert (à l’arrondi près) ne signale aucune limite', () => {
+  // le fondateur a 52,8 min ; 40 baguettes en demandent 52,800000000000004 en virgule flottante
+  const s = game({ ingredients: { farine: lots(10), levure: lots(0.2) } });
+  const need = 40 * laborMinutes(s, 'baguette', makerLevel(s, 'marche', 'pain', [founder()]), s.shops[0]);
+  const r = produce(s, 'marche', { baguette: 40 }, [founder(need * (1 - 1e-12))]);
+  expect(r.made.baguette).toBe(40);
+  expect(r.limits).toEqual([]);
+});

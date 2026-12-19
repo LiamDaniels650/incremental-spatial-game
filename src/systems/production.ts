@@ -68,7 +68,9 @@ export function produce(s: GameState, shopId: string, plan: Plan, workers: Worke
   for (const [i, q] of Object.entries(need) as [IngredientId, number][]) if (q > EPS) ratios.push(['ingredients', ingredientQty(s, i) / q]);
   if (ovenNeed > EPS) ratios.push(['oven', ovenHave / ovenNeed]);
   if (laborNeed > EPS) ratios.push(['labor', laborHave / laborNeed]);
-  const f = Math.min(1, ...ratios.map(([, r]) => Math.max(0, r)));
+  // un rapport à un millionième de 1 près est un plan couvert : le bruit de la virgule flottante n'est pas une limite
+  const raw = Math.min(1, ...ratios.map(([, r]) => Math.max(0, r)));
+  const f = raw > 1 - 1e-6 ? 1 : raw;
   if (f < 1) for (const [l, r] of ratios) if (r <= f + EPS && !limits.includes(l)) limits.push(l);
 
   let state = s;

@@ -6,6 +6,7 @@ import { EVENT_RULES } from '../content/stages';
 import { ROLES } from '../content/staff';
 import { acceptSafeguard, liquidate, overdraftLimit } from './finance';
 import { answerRaise } from './staff';
+import { nextRandom } from '../core/rng';
 
 export interface BuiltinCard { title: string; text: string; choices: { label: string; detail: string; apply: (s: GameState) => GameState }[] }
 
@@ -90,4 +91,13 @@ export function resolveEvent(s: GameState, choice: number, rng: () => number): G
   const c = def?.choices[choice];
   if (!c) return { ...s, event: null };
   return { ...c.apply(s, rng), event: null };
+}
+
+
+/** Résout l'événement avec la graine stockée dans la partie (déterministe), puis l'avance. */
+export function resolveEventSeeded(s: GameState, choice: number): GameState {
+  let seed = s.rng;
+  const rng = () => { const [v, n] = nextRandom(seed); seed = n; return v; };
+  const out = resolveEvent(s, choice, rng);
+  return out === s ? s : { ...out, rng: seed === s.rng ? nextRandom(seed)[1] : seed };
 }

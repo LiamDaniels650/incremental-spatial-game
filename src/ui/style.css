@@ -1,32 +1,94 @@
-@import '@fontsource/chakra-petch/500.css';
-@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/limelight/400.css';
 @import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/500.css';
 @import '@fontsource/barlow/600.css';
+@import '@fontsource/barlow-semi-condensed/500.css';
+@import '@fontsource/barlow-semi-condensed/600.css';
 
+/* Palette : façade bleu de Prusse, lettres dorées, farine, vert volet, brique. */
 :root {
-  --deck: #1c2321;
-  --panel: #27302d;
-  --panel-2: #303a36;
-  --seam: #3a4541;
-  --seam-strong: #4d5a55;
-  --grid-line: rgba(232, 226, 207, 0.04);
-  --cream: #e8e2cf;
-  --muted: #a7ad9f;
-  --amber: #f0a92b;
-  --teal: #4fb3a9;
-  --red: #e0533d;
-  --ink: #1a1408;
-  --display: 'Chakra Petch', system-ui, sans-serif;
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --line: #d6dce4;
+  --line-strong: #b7c0cc;
+  --text: #1b2433;
+  --muted: #5d6878;
+  --facade: #24405e;
+  --facade-deep: #172c44;
+  --gold: #b98325;
+  --gold-soft: #e9c983;
+  --sage: #3f7a5a;
+  --brick: #b4473f;
+  --focus: #b98325;
+  --sign: 'Limelight', 'Didot', serif;
   --body: 'Barlow', system-ui, sans-serif;
-  color-scheme: dark;
+  --num: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  --radius: 6px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10161f;
+    --surface: #18212d;
+    --surface-2: #1e2835;
+    --line: #2a3646;
+    --line-strong: #3b4a5e;
+    --text: #e5e9ef;
+    --muted: #97a3b4;
+    --facade: #2f5479;
+    --facade-deep: #1d3550;
+    --gold: #e0b356;
+    --gold-soft: #8a6a2c;
+    --sage: #6fb08b;
+    --brick: #e07468;
+  }
 }
 
 * { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+body { min-height: 100vh; }
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+h3 { font-size: 1rem; font-weight: 600; }
+p { margin: 0; }
+.num { font-family: var(--num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.good { color: var(--sage); }
+.bad { color: var(--brick); }
 
-html, body { margin: 0; background: var(--deck); color: var(--cream); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+input, select, textarea { font: inherit; color: inherit; }
 
-button:focus-visible, a:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
-  outline: 2px solid var(--amber);
+.btn { min-height: 40px; padding: 0.35rem 0.9rem; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); }
+.btn:hover:not(:disabled) { border-color: var(--facade); }
+.btn.primary { background: var(--facade); border-color: var(--facade); color: #fff; font-weight: 600; }
+.btn.primary:hover:not(:disabled) { background: var(--facade-deep); }
+.btn.small { min-height: 32px; padding: 0.15rem 0.6rem; font-size: 0.92rem; }
+.btn.danger { color: var(--brick); }
+
+.field { display: inline-flex; align-items: center; gap: 0.35rem; }
+.field input[type='number'] { width: 5.5rem; min-height: 34px; padding: 0.2rem 0.45rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--num); text-align: right; }
+
+table.grid { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+table.grid th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.85rem; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); }
+table.grid td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.grid td.r, table.grid th.r { text-align: right; }
+
+.section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.section + .section { margin-top: 1rem; }
+.section > header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chip { min-height: 32px; padding: 0.15rem 0.65rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 0.9rem; }
+.chip[aria-pressed='true'] { background: var(--facade); border-color: var(--facade); color: #fff; }
+
+.scroll-x { overflow-x: auto; }
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 

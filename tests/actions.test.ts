@@ -94,3 +94,35 @@ test('étape 3 : deuxième boutique, laboratoire, gérant', () => {
   expect(s.staff[0].shopId).toBe('b-centre');
   expect(assignManager(s, 'b-centre', 'nobody')).toBe(s);
 });
+
+import { buyForPlan, missingForPlan, unitCost } from '../src/systems/actions';
+import { resolveEventSeeded } from '../src/systems/events';
+
+test('ce qui manque pour le plan, puis achat au supermarché', () => {
+  const s = setPlan(game({ cash: 500 }), 'marche', 'baguette', 40);
+  expect(missingForPlan(s)).toEqual({ farine: 10, levure: 0.2 });
+  const bought = buyForPlan(s, 'supermarche');
+  expect(bought.orders).toHaveLength(1);
+  expect(bought.ingredients.farine).toBeUndefined();
+  expect(bought.cash).toBeCloseTo(500 - (10 * 1.125 + 0.2 * 5), 2);
+  expect(missingForPlan(bought)).toEqual({});
+  expect(buyForPlan(game(), 'supermarche').orders).toHaveLength(0);
+});
+
+test('au grossiste, l\u2019achat est complété jusqu\u2019au minimum de commande', () => {
+  const s = setPlan(game({ cash: 500 }), 'marche', 'baguette', 40);
+  const bought = buyForPlan(s, 'grossiste');
+  expect(bought.orders[0].cost).toBeGreaterThanOrEqual(100);
+});
+
+test('coût de revient d\u2019une baguette au prix du grossiste', () => {
+  expect(unitCost('baguette')).toBeCloseTo(0.25 * 0.9 + 0.005 * 4, 6);
+});
+
+test('résoudre un événement avec la graine de la partie', () => {
+  const s = { ...game({ cash: 1000, stage: 2 }), event: { id: 'appel_offres' } };
+  const a = resolveEventSeeded(s, 0);
+  expect(a.event).toBeNull();
+  expect(a.rng).not.toBe(s.rng);
+  expect(resolveEventSeeded(s, 0)).toEqual(a);
+});

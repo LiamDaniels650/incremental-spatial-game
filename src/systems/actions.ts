@@ -5,6 +5,9 @@ import { EQUIPMENT, RESALE_RATE } from '../content/equipment';
 import { PRODUCTS, TRAININGS } from '../content/products';
 import { overdraftLimit } from './finance';
 import { MAX_HOURS } from './founder';
+import { INGREDIENTS, SUPPLIERS } from '../content/ingredients';
+import { canOrder, ingredientQty, placeOrder, unitPrice } from './inventory';
+import type { SupplierId } from '../core/types';
 
 export function isUnlocked(s: GameState, p: ProductId): boolean {
   const u = PRODUCTS[p].unlock;
@@ -117,4 +120,43 @@ export function removeStandingOrder(s: GameState, ingredient: IngredientId): Gam
 
 export function setAutoPlan(s: GameState, on: boolean): GameState {
   return { ...s, settings: { ...s.settings, autoPlan: on } };
+}
+
+// ——— Achats pour le plan ———
+
+const round3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Ingrédients manquants pour tous les plans du jour (stock et commandes en route déduits). */
+export function missingForPlan(s: GameState): Partial<Record<IngredientId, number>> {
+  const need: Partial<Record<IngredientId, number>> = {};
+  const plans = s.lab ? [s.lab.plan] : s.shops.map(sh => sh.plan);
+  for (const plan of plans) for (const [p, q] of Object.entries(plan) as [ProductId, number][]) {
+    for (const [i, r] of Object.entries(PRODUCTS[p].recipe) as [IngredientId, number][]) need[i] = (need[i] ?? 0) + q * r;
+  }
+  const out: Partial<Record<IngredientId, number>> = {};
+  for (const [i, q] of Object.entries(need) as [IngredientId, number][]) {
+    const incoming = s.orders.reduce((a, o) => a + (o.items[i] ?? 0), 0);
+    const miss = round3(q - ingredientQty(s, i) - incoming);
+    if (miss > 0) out[i] = miss;
+  }
+  return out;
+}
+
+/** Commande ce qui manque chez un fournisseur (complété jusqu'à son minimum) ; impossible → même état. */
+export function buyForPlan(s: GameState, supplier: SupplierId): GameState {
+  const def = SUPPLIERS[supplier];
+  const items = Object.fromEntries(Object.entries(missingForPlan(s)).filter(([i]) => def.ingredients.includes(i as IngredientId))) as Partial<Record<IngredientId, number>>;
+  const ids = Object.keys(items) as IngredientId[];
+  if (ids.length === 0) return s;
+  const cost = ids.reduce((a, i) => a + unitPrice(s, supplier, i) * (items[i] ?? 0), 0);
+  if (cost > 0 && cost < def.minimum) {
+    const f = def.minimum / cost;
+    for (const i of ids) items[i] = Math.ceil((items[i] ?? 0) * f * 1000) / 1000;
+  }
+  return canOrder(s, supplier, items) ? placeOrder(s, supplier, items) : s;
+}
+
+/** Coût des ingrédients d'une unité au prix de base (grossiste). */
+export function unitCost(product: ProductId): number {
+  return Object.entries(PRODUCTS[product].recipe).reduce((a, [i, q]) => a + (q ?? 0) * INGREDIENTS[i as IngredientId].price, 0);
 }

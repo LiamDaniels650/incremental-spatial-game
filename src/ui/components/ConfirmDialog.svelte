@@ -26,11 +26,11 @@
 {/if}
 
 <style>
-  .backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(10, 13, 12, 0.72); }
-  .dialog { width: min(28rem, 100%); padding: 1.25rem; background: var(--panel); border: 1px solid var(--seam-strong); border-radius: 8px; }
+  .backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgba(16, 22, 31, 0.6); }
+  .dialog { width: min(28rem, 100%); padding: 1.25rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; }
   p { margin: 0 0 1rem; line-height: 1.5; }
   .actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
   button { min-height: 44px; padding: 0.4rem 1rem; border-radius: 6px; font: inherit; cursor: pointer; }
-  .ghost { background: transparent; color: var(--cream); border: 1px solid var(--seam-strong); }
-  .primary { background: var(--amber); color: var(--ink); border: 1px solid var(--amber); font-weight: 600; }
+  .ghost { background: transparent; color: var(--text); border: 1px solid var(--line-strong); }
+  .primary { background: var(--facade); color: #fff; border: 1px solid var(--facade); font-weight: 600; }
 </style>
