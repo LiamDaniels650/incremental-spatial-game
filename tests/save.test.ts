@@ -57,6 +57,7 @@ test('hors-ligne 100 s', () => {
   expect(r.offlineSeconds).toBeCloseTo(100);
   expect(r.state.resources.ore.toNumber()).toBeCloseTo(105);
   expect(r.state.lastTick).toBe(101000);
+  expect(r.previous!.resources.ore.toNumber()).toBe(5);
 });
 
 test('plafond 8 h', () => {

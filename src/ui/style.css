@@ -1,0 +1,35 @@
+@import '@fontsource/chakra-petch/500.css';
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/barlow/400.css';
+@import '@fontsource/barlow/600.css';
+
+:root {
+  --deck: #1c2321;
+  --panel: #27302d;
+  --panel-2: #303a36;
+  --seam: #3a4541;
+  --seam-strong: #4d5a55;
+  --grid-line: rgba(232, 226, 207, 0.04);
+  --cream: #e8e2cf;
+  --muted: #a7ad9f;
+  --amber: #f0a92b;
+  --teal: #4fb3a9;
+  --red: #e0533d;
+  --ink: #1a1408;
+  --display: 'Chakra Petch', system-ui, sans-serif;
+  --body: 'Barlow', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; background: var(--deck); color: var(--cream); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+
+button:focus-visible, a:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

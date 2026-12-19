@@ -79,7 +79,7 @@ export function importSave(text: string): GameState | null {
   return json === null ? null : deserialize(json);
 }
 
-export function loadGame(storage: Storage, now: number, seed: number): { state: GameState; offlineSeconds: number } {
+export function loadGame(storage: Storage, now: number, seed: number): { state: GameState; offlineSeconds: number; previous?: GameState } {
   const raw = storage.getItem(SAVE_KEY);
   if (raw === null) return { state: newGame(now, seed), offlineSeconds: 0 };
   const saved = deserialize(raw);
@@ -89,5 +89,5 @@ export function loadGame(storage: Storage, now: number, seed: number): { state: 
   }
   const elapsed = Math.min(Math.max(0, (now - saved.lastTick) / 1000), offlineCapSeconds(saved));
   const state = elapsed > 0 ? simulateOffline(saved, elapsed) : saved;
-  return { state: { ...state, lastTick: now }, offlineSeconds: elapsed };
+  return { state: { ...state, lastTick: now }, offlineSeconds: elapsed, previous: saved };
 }
