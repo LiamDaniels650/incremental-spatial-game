@@ -54,7 +54,7 @@ test('effectifs du contenu', () => {
   expect(SYNERGIES).toHaveLength(21);
   expect(EVENTS).toHaveLength(21);
   expect(UPGRADES).toHaveLength(12);
-  expect(OBJECTIVES).toHaveLength(35);
+  expect(OBJECTIVES).toHaveLength(38);
   expect(ACHIEVEMENTS).toHaveLength(36);
   expect(REFOUNDATION_UNLOCKS.length).toBeGreaterThanOrEqual(8);
 });
@@ -72,7 +72,7 @@ test('valeurs clés', () => {
   expect(MODULES.fusion.produces.energy).toBe(40);
   expect(MODULES.wind.edgeOnly).toBe(true);
   expect(MODULES.command.fixed).toBe(true);
-  expect(RESEARCH.find(r => r.id === 'ere_station')!.cost).toEqual({ research: 20000, metal: 50000 });
+  expect(RESEARCH.find(r => r.id === 'ere_station')!.cost).toEqual({ research: 15000, metal: 30000 });
   const eff = UPGRADES.find(u => u.id === 'efficacite')!;
   expect([eff.cost(0), eff.cost(1), eff.cost(2)]).toEqual([3, 6, 12]);
   const ids: ModuleId[] = ['ice', 'wind', 'antimatter'];

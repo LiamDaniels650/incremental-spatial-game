@@ -46,7 +46,7 @@ test('conditions : surcharge sans réacteur impossible ; anomalie après 3 refon
 
 test('gain proportionnel à la production, minimum 10, bonus spatioport', () => {
   const s = withEvent(base(), 'comete');
-  expect(eventAmount(s, 'oxygen', 600, 'gain').toNumber()).toBeCloseTo(1.5 * 600);
+  expect(eventAmount(s, 'oxygen', 600, 'gain').toNumber()).toBeCloseTo((1.5 + 0.5) * 600); // recycleur + air de secours du commandement
   expect(eventAmount(s, 'components', 60, 'gain').toNumber()).toBe(10);
   const port = withEvent(base({ bays: { 4: ['command', 1], 0: ['solar', 2], 1: ['drill', 2], 2: ['recycler', 1], 3: ['spaceport', 2] } }), 'comete');
   expect(eventAmount(port, 'components', 60, 'gain').toNumber()).toBeCloseTo(14);

@@ -2,7 +2,7 @@
 
 Jeu incrémental de gestion de base spatiale, pensé pour être joué sur des mois. On construit une station module par module sur une grille, on gère l'énergie, l'oxygène et l'équipage, on recherche de nouvelles technologies, on répond à des événements, puis on refonde la station pour repartir plus fort.
 
-Contenu actuel (jalon 1) : ère 1 « Avant-poste » et ère 2 « Station », 23 modules, 36 recherches, 21 synergies de voisinage, 21 événements, 12 améliorations permanentes, 35 missions et 36 succès.
+Contenu actuel (jalon 1) : ère 1 « Avant-poste » et ère 2 « Station », 23 modules, 36 recherches, 21 synergies de voisinage, 21 événements, 12 améliorations permanentes, 38 missions et 36 succès.
 
 ## Lancer le jeu
 

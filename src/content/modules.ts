@@ -5,8 +5,8 @@ const r = (id: string) => ({ kind: 'research' as const, id });
 const start = { kind: 'start' as const };
 
 export const MODULES: Record<ModuleId, ModuleDef> = {
-  command: { id: 'command', name: 'Module de commandement', icon: '🛰️', description: 'Le cœur de la station. Abrite l’équipage d’origine.',
-    baseCost: {}, growth: 1, produces: { crew: 3 }, consumes: {}, crew: 0, unlock: start, fixed: true, oxygenImmune: true },
+  command: { id: 'command', name: 'Module de commandement', icon: '🛰️', description: 'Le cœur de la station. Abrite l’équipage d’origine et fournit un peu d’air de secours, et du minerai quand la station n’a plus d’énergie.',
+    baseCost: {}, growth: 1, produces: { crew: 3, oxygen: 0.5 }, emergency: { ore: 0.5 }, consumes: {}, crew: 0, unlock: start, fixed: true, oxygenImmune: true },
   drill: { id: 'drill', name: 'Foreuse', icon: '⛏️', description: 'Extrait le minerai du sous-sol.',
     baseCost: { ore: 10 }, growth: 1.15, produces: { ore: 1 }, consumes: { energy: 1 }, crew: 1, unlock: start },
   solar: { id: 'solar', name: 'Panneau solaire', icon: '☀️', description: 'Produit de l’énergie, sans équipage.',

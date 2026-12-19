@@ -24,7 +24,7 @@ test('objectif non rempli → index inchangé', () => {
 });
 
 test('récompense en plans', () => {
-  const s = { ...game(), objectiveIndex: 27 };
+  const s = { ...game(), objectiveIndex: 30 };
   const s2 = checkProgress({ ...s, prestige: { ...s.prestige, refoundations: 1 } });
   expect(s2.prestige.plans.toNumber()).toBe(2);
 });
@@ -36,8 +36,8 @@ test('fin du journal', () => {
 });
 
 test('objectif « 3 synergies positives »', () => {
-  const s = { ...game({ bays: { 4: ['solar', 1], 1: ['battery', 1], 3: ['battery', 1], 5: ['battery', 1] }, research: ['ere_station'] }), objectiveIndex: 21 };
-  expect(OBJECTIVES[21].check(s)).toBe(true);
+  const s = { ...game({ bays: { 4: ['solar', 1], 1: ['battery', 1], 3: ['battery', 1], 5: ['battery', 1] }, research: ['ere_station'] }), objectiveIndex: 24 };
+  expect(OBJECTIVES[24].check(s)).toBe(true);
 });
 
 test('succès : synergies, synergie négative, énergie', () => {

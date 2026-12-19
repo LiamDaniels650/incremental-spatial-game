@@ -9,7 +9,7 @@ import { hasResearch } from './unlocks';
 export function plansGain(s: GameState): Decimal {
   const metal = s.stats.producedRun.metal;
   if (metal.lte(0)) return new Decimal(0);
-  return metal.div(1e6).pow(0.4).mul(10).floor();
+  return metal.div(1e7).pow(0.4).mul(10).floor();
 }
 
 export function canRefound(s: GameState): boolean {

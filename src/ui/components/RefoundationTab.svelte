@@ -40,7 +40,7 @@
     {#if !hasResearch(s, 'ere_station')}
       <p class="small muted">Disponible après la recherche « Plans de la station ».</p>
     {:else if gain.lt(1)}
-      <p class="small muted">Raffinez davantage de métal pour gagner au moins un plan (environ 3 200 métal).</p>
+      <p class="small muted">Raffinez davantage de métal pour gagner au moins un plan (environ 32 000 métal).</p>
     {/if}
     <button class="act" disabled={!canRefound(s)} onclick={doRefound}>Refonder la station</button>
   </section>

@@ -94,6 +94,13 @@ function computeRatesUncached(s: GameState): Rates {
       output[k] = amount;
       gross[k] = gross[k].add(amount);
     }
+    if (def.emergency && energyProduced.lte(0)) {
+      for (const [k, v] of Object.entries(def.emergency) as [ResourceId, number][]) {
+        const amount = D(v * bay.level);
+        output[k] = (output[k] ?? ZERO).add(amount);
+        gross[k] = gross[k].add(amount);
+      }
+    }
     for (const [k, v] of Object.entries(def.consumes) as [ResourceId | 'energy', number][]) {
       if (k === 'energy') { input.energy = D(v * bay.level * energyUse); continue; }
       // les consommateurs de ressources stockées consomment au rythme où ils produisent

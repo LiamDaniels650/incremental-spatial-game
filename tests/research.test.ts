@@ -28,7 +28,7 @@ test('inabordable → même objet', () => {
 });
 
 test('coût en métal de ere_station et passage en ère 2', () => {
-  const s = game({ res: { research: 20000, metal: 49999 }, research: ['automatisation', 'extension_2'] });
+  const s = game({ res: { research: 15000, metal: 29999 }, research: ['automatisation', 'extension_2'] });
   expect(canResearch(s, 'ere_station')).toBe(false);
   const s2 = buyResearch({ ...s, resources: { ...s.resources, metal: s.resources.metal.add(1) } }, 'ere_station');
   expect(s2.resources.metal.toNumber()).toBe(0);

@@ -22,7 +22,7 @@ Départ d'une partie (et de chaque refondation) : minerai 30, oxygène 100, le r
 ## 2. Grille
 
 - Départ : 3×3. Agrandissements : 4×4, 5×5 (ère 1), 6×6, 7×7 (ère 2). Un agrandissement ajoute des baies vides autour, sans déplacer les modules (la grille est recentrée : chaque module garde ses voisins).
-- La baie centrale contient le **Module de commandement** (`command`) : non démolissable, non déplaçable, niveau fixe 1, fournit équipage 3, consomme énergie 0.
+- La baie centrale contient le **Module de commandement** (`command`) : non démolissable, non déplaçable, niveau fixe 1, fournit équipage 3 et **oxygène 0.5/s** (air de secours, insensible au manque d'oxygène : empêche tout blocage si l'oxygène tombe à zéro), consomme énergie 0. **Minerai de secours 0.5/s**, seulement quand la station ne produit plus aucune énergie (empêche le blocage « plus d'énergie, plus de minerai pour racheter un panneau »).
 - Actions sur une baie : **construire** (si vide), **améliorer** ×1 / ×10 / max, **démolir** (aucun remboursement, confirmation), **échanger** avec une autre baie (gratuit ; ère 2 seulement).
 
 ## 3. Contraintes
@@ -91,7 +91,10 @@ Entre baies **orthogonalement adjacentes**. Le bonus s'applique à la production
 | 18 | Baie de drones → Foreuse, Foreuse profonde | +15 % | ère 2 |
 | 19 | Serre hydroponique → Laboratoire cryogénique | +25 % | ère 2 |
 | 20 | Haut fourneau → Quartiers | **−15 %** (chaleur) | ère 2 |
-| 21 | Baie de drones → Baie de drones (« Essaim ») | +20 % | 6e refondation |
+| 21 | Atteindre 400 niveaux de modules au total | métal 3 000 |
+| 22 | Produire 40 000 métal au total | données 3 000 |
+| 23 | Produire 100 000 métal au total | métal 8 000 |
+| 24 | Baie de drones → Baie de drones (« Essaim ») | +20 % | 6e refondation |
 
 L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol / appui la liste des voisins qui y contribuent.
 
@@ -119,7 +122,7 @@ L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol 
 | `metallurgie` | Métallurgie | données 1 200 | alliages | débloque Haut fourneau |
 | `forets_diamant` | Forets diamantés | données 3 000 | forage_profond | Foreuse profonde ×2 |
 | `fusion_avancee` | Fusion avancée | données 6 000 | fusion | Réacteur à fusion ×2 |
-| `ere_station` | Plans de la station | données 20 000, métal 50 000 | automatisation, extension_2 | **débloque l'ère 2** |
+| `ere_station` | Plans de la station | données 15 000, métal 30 000 | automatisation, extension_2 | **débloque l'ère 2** |
 | `stockage_energie` | Stockage d'énergie | données 30 000 | ere_station | débloque Batterie |
 | `electronique` | Électronique | données 50 000 | ere_station | débloque Usine de composants |
 | `capteurs` | Capteurs longue portée | données 80 000 | electronique | événements ×1.5 plus fréquents ; débloque Spatioport |
@@ -171,7 +174,7 @@ L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol 
 
 - « Probabilité favorable » d'un `chance` = sa branche `then` ; `bonne_etoile` ajoute 0.15 à `p` (max 1).
 - **Disponible** quand `ere_station` est acquise et que le gain de plans ≥ 1.
-- **Gain** : `plans = floor(10 × (métalProduitCetteRefondation / 1e6)^0.4)`.
+- **Gain** : `plans = floor(10 × (métalProduitCetteRefondation / 1e7)^0.4)` (1 plan vers 32 000 métal, 10 plans à 1e7 ; réglé par simulation pour une première refondation vers 10 h).
 - **Bonus permanent** : toute production × `(1 + 0.02 × plansGagnésAuTotal)`.
 - **Réinitialisé** : ressources (valeurs de départ), grille (3×3 avec commandement), recherches, effets actifs, événement en cours.
 - **Conservé** : plans, améliorations permanentes, objectifs, succès, statistiques, compteur de refondations, débloquages de refondation.
@@ -220,23 +223,26 @@ Un seul objectif actif à la fois ; récompense versée à l'accomplissement.
 | 18 | Construire un Centre de calcul | données 2 000 |
 | 19 | Acquérir Automatisation | métal 5 000 |
 | 20 | Acquérir Extension modulaire II | données 5 000 |
-| 21 | Acquérir Plans de la station (ère 2) | données 10 000 |
-| 22 | Activer 3 synergies positives | métal 20 000 |
-| 23 | Répondre à 3 événements | données 30 000 |
-| 24 | Construire un Observatoire | données 40 000 |
-| 25 | Produire 100 composants au total | composants 50 |
-| 26 | Construire une Baie de drones | composants 200 |
-| 27 | Acquérir Extension modulaire III | composants 300 |
-| 28 | Effectuer une refondation | plans 2 |
-| 29 | Acheter une amélioration permanente | plans 2 |
-| 30 | Construire un Laboratoire cryogénique | composants 2 000 |
-| 31 | Atteindre le niveau 50 sur un module | plans 3 |
-| 32 | Répondre à 25 événements | plans 3 |
-| 33 | Acquérir Extension modulaire IV | plans 5 |
-| 34 | Effectuer 5 refondations | plans 10 |
-| 35 | Acquérir toutes les recherches | plans 20 |
+| 21 | Atteindre 400 niveaux de modules au total | métal 3 000 |
+| 22 | Produire 40 000 métal au total | données 3 000 |
+| 23 | Produire 100 000 métal au total | métal 8 000 |
+| 24 | Acquérir Plans de la station (ère 2) | données 10 000 |
+| 25 | Activer 3 synergies positives | métal 20 000 |
+| 26 | Répondre à 3 événements | données 30 000 |
+| 27 | Construire un Observatoire | données 40 000 |
+| 28 | Produire 100 composants au total | composants 50 |
+| 29 | Construire une Baie de drones | composants 200 |
+| 30 | Acquérir Extension modulaire III | composants 300 |
+| 31 | Effectuer une refondation | plans 2 |
+| 32 | Acheter une amélioration permanente | plans 2 |
+| 33 | Construire un Laboratoire cryogénique | composants 2 000 |
+| 34 | Atteindre le niveau 50 sur un module | plans 3 |
+| 35 | Répondre à 25 événements | plans 3 |
+| 36 | Acquérir Extension modulaire IV | plans 5 |
+| 37 | Effectuer 5 refondations | plans 10 |
+| 38 | Acquérir toutes les recherches | plans 20 |
 
-Après le 35e : « Toutes les missions du jalon sont accomplies — de nouvelles arriveront avec les prochaines ères. »
+Après le 38e : « Toutes les missions du jalon sont accomplies — de nouvelles arriveront avec les prochaines ères. »
 
 ## 10. Succès
 

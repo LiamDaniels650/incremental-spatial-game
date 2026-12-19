@@ -17,6 +17,8 @@ export interface ModuleDef {
   crew: number; unlock: Condition; edgeOnly?: boolean; fixed?: boolean;
   /** module de production d'oxygène / d'énergie insensible au manque d'oxygène */
   oxygenImmune?: boolean;
+  /** production de secours, seulement quand la station ne produit plus aucune énergie (anti-blocage) */
+  emergency?: Partial<Record<ResourceId, number>>;
 }
 
 export type ResearchEffect =

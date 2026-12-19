@@ -25,7 +25,7 @@ export const RESEARCH: ResearchDef[] = [
   { id: 'automatisation', era: 1, name: 'Automatisation', description: 'Toute la production ×1,5', cost: { research: 5000 }, requires: ['calcul'], effects: [mult('all', 1.5)] },
   { id: 'fusion_avancee', era: 1, name: 'Fusion avancée', description: 'Réacteurs à fusion ×2', cost: { research: 6000 }, requires: ['fusion'], effects: [mult('fusion', 2)] },
   { id: 'extension_2', era: 1, name: 'Extension modulaire II', description: 'Grille 5×5', cost: { research: 8000 }, requires: ['extension_1', 'automatisation'], effects: [{ kind: 'gridSize', size: 5 }] },
-  { id: 'ere_station', era: 1, name: 'Plans de la station', description: 'Débloque l’ère 2 : synergies, événements, refondation', cost: { research: 20000, metal: 50000 }, requires: ['automatisation', 'extension_2'], effects: [{ kind: 'era', era: 2 }] },
+  { id: 'ere_station', era: 1, name: 'Plans de la station', description: 'Débloque l’ère 2 : synergies, événements, refondation', cost: { research: 15000, metal: 30000 }, requires: ['automatisation', 'extension_2'], effects: [{ kind: 'era', era: 2 }] },
   // Ère 2
   { id: 'stockage_energie', era: 2, name: 'Stockage d’énergie', description: 'Débloque la Batterie', cost: { research: 30000 }, requires: ['ere_station'], effects: [] },
   { id: 'astronomie', era: 2, name: 'Astronomie', description: 'Débloque l’Observatoire', cost: { research: 40000 }, requires: ['ere_station'], effects: [] },

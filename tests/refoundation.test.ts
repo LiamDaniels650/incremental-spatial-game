@@ -7,22 +7,22 @@ import { game } from './helpers/state';
 const withMetal = (s: GameState, metal: number): GameState => ({ ...s, stats: { ...s.stats, producedRun: { ...s.stats.producedRun, metal: D(metal) } } });
 
 test('gain de plans', () => {
-  expect(plansGain(withMetal(game(), 1e6)).toNumber()).toBe(10);
-  expect(plansGain(withMetal(game(), 1e8)).toNumber()).toBe(Math.floor(10 * 100 ** 0.4));
+  expect(plansGain(withMetal(game(), 1e7)).toNumber()).toBe(10);
+  expect(plansGain(withMetal(game(), 1e9)).toNumber()).toBe(Math.floor(10 * 100 ** 0.4));
   expect(plansGain(game()).toNumber()).toBe(0);
 });
 
 test('impossible sans ere_station ou sans gain', () => {
-  expect(canRefound(withMetal(game(), 1e6))).toBe(false);
+  expect(canRefound(withMetal(game(), 1e7))).toBe(false);
   expect(canRefound(game({ research: ['ere_station'] }))).toBe(false);
-  const s = withMetal(game({ research: ['ere_station'] }), 1e6);
+  const s = withMetal(game({ research: ['ere_station'] }), 1e7);
   expect(canRefound(s)).toBe(true);
   const poor = game();
   expect(refound(poor, 0)).toBe(poor);
 });
 
 test('refondation : reset et conservation', () => {
-  let s = withMetal(game({ bays: { 4: ['command', 1], 0: ['drill', 30] }, research: ['ere_station', 'raffinage'], res: { ore: 1e9 }, size: 5 }), 1e6);
+  let s = withMetal(game({ bays: { 4: ['command', 1], 0: ['drill', 30] }, research: ['ere_station', 'raffinage'], res: { ore: 1e9 }, size: 5 }), 1e7);
   s = { ...s, achievements: ['minerai_1'], objectiveIndex: 12, stats: { ...s.stats, eventsResolved: 7 },
     prestige: { ...s.prestige, plans: D(3), plansEver: D(3), upgrades: { archives: 1 } } };
   const n = refound(s, 777);
