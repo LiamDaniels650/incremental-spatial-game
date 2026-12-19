@@ -18,7 +18,8 @@ import { displayQuality, shelfLife } from './quality';
 import { accumulateRivals, monthlyRivals } from './rivals';
 import { generateCandidates, sellersFor, updateStaff, workersFor } from './staff';
 import { rollEvent } from './events';
-import { checkProgress, newChallenge, settleChallenge, updateChallenge } from './progressHooks';
+import { newChallenge, settleChallenge, updateChallenge } from './challenges';
+import { checkProgress } from './progress';
 
 const HISTORY = 60;
 
