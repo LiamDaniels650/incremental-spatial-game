@@ -63,11 +63,11 @@ Un jeu incrémental de gestion de base spatiale **qui se joue sur plusieurs mois
 Chaque ère se débloque en atteignant un palier de l'ère précédente et ajoute une mécanique distincte :
 
 1. **Avant-poste** — ressources, modules, contraintes énergie / oxygène / équipage, recherche de base.
-2. **Station** — synergies de voisinage sur la grille, agrandissement de la grille, événements à choix.
+2. **Station** — synergies de voisinage sur la grille, agrandissement de la grille, événements à choix, et premier prestige : la refondation de la station.
 3. **Équipage** — membres nommés avec métier, expérience et moral, affectés aux modules.
 4. **Expéditions** — vaisseaux envoyés vers des lieux générés (astéroïdes, épaves, anomalies) ; ressources rares et artefacts.
 5. **Commerce et diplomatie** — factions, prix variables, contrats.
-6. **Réseau de colonies** — prestige : fonder une nouvelle colonie sur une planète générée ; les anciennes colonies restent actives et s'échangent des ressources.
+6. **Réseau de colonies** — grand prestige, au-dessus de la refondation : fonder une nouvelle colonie sur une planète générée ; les anciennes colonies restent actives et s'échangent des ressources.
 7. **Mégastructures** — projets de très long terme et second niveau de prestige.
 
 Transversal, dès le début et enrichi à chaque ère : objectifs, succès (avec petits bonus permanents), statistiques.
@@ -90,6 +90,7 @@ Transversal, dès le début et enrichi à chaque ère : objectifs, succès (avec
 - **Événements générés** (première couche générée) : tempête solaire, panne, pluie de météorites, cargo de passage, etc. Chacun propose 2 ou 3 choix aux effets différents, apparaît de temps en temps en jeu actif, et expire s'il est ignoré sans pénalité grave. Ils sont construits à partir de modèles combinés aléatoirement pour varier.
 - Nouveaux modules (batterie, et 2 à 4 autres) et recherches de l'ère.
 - Succès et statistiques.
+- **Refondation de la station** (premier prestige, choisi par l'utilisateur) : disponible à la fin de l'ère 2. On repart avec une grille vide et les ressources de départ, en gardant un **bonus permanent** proportionnel à la progression et une monnaie de refondation (« plans ») qui achète des améliorations permanentes. Chaque refondation **débloque quelque chose de nouveau** (module, synergie, type d'événement) pour que la partie suivante ne rejoue pas la précédente. Les recherches sont réinitialisées ; objectifs, succès et statistiques sont conservés.
 
 Les ères 3 à 7 ne sont pas construites dans ce jalon. L'architecture doit cependant permettre de les ajouter comme de nouveaux systèmes, sans modifier les systèmes existants au-delà de points d'extension.
 
@@ -99,3 +100,10 @@ Les ères 3 à 7 ne sont pas construites dans ce jalon. L'architecture doit cepe
 - Liste exacte des recherches, synergies, événements et objectifs.
 - Noms des fichiers et des fonctions à l'intérieur de la structure décrite.
 - Style visuel, dans un thème sombre spatial.
+
+## Décisions prises par Claude (contestables)
+
+- Les événements n'ont pas lieu hors-ligne.
+- La base est une grille de baies dont on monte le niveau, plutôt que des modules individuels.
+- Plafond hors-ligne de 8 h au départ, prolongeable par la recherche.
+- Contenu écrit en TypeScript typé.
