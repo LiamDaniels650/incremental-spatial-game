@@ -1,5 +1,5 @@
 {
-  "name": "base-spatiale",
+  "name": "empire",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,8 +8,7 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json",
-    "test": "vitest run",
-    "pacing": "tsx scripts/pacing.ts"
+    "test": "vitest run"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
@@ -24,7 +23,6 @@
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
-    "@fontsource/chakra-petch": "^5.3.1",
-    "break_eternity.js": "^2.2.2"
+    "@fontsource/chakra-petch": "^5.3.1"
   }
 }

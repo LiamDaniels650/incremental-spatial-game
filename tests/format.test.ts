@@ -1,15 +1,22 @@
-import { formatNumber, formatDuration } from '../src/core/format';
+import { formatDate, formatMoney, formatNumber, formatPercent, roundCents } from '../src/core/format';
 
-test.each([
-  [0, '0'], [5.25, '5.3'], [42.7, '42'], [1500, '1.50K'], [2.34e6, '2.34M'], [1e9, '1.00B'], [1.5e12, '1.50T'],
-  [1e15, '1.00Qa'], [1e18, '1.00Qi'], [1e33, '1.00e33'], ['1e500', '1.00e500'],
-] as [number | string, string][])('formatNumber(%s) = %s', (x, s) => expect(formatNumber(x)).toBe(s));
+const plain = (s: string) => s.replace(/[\u202f\u00a0]/g, ' ');
 
-test('NaN affiche 0', () => expect(formatNumber(NaN)).toBe('0'));
-test('négatifs', () => expect(formatNumber(-1500)).toBe('-1.50K'));
-test('durées', () => {
-  expect(formatDuration(45)).toBe('45 s');
-  expect(formatDuration(18720)).toBe('5 h 12 min');
-  expect(formatDuration(183600)).toBe('2 j 3 h');
-  expect(formatDuration(150)).toBe('2 min 30 s');
+test('argent en euros', () => {
+  expect(plain(formatMoney(1234.5))).toBe('1 234,50 €');
+  expect(plain(formatMoney(-12))).toBe('-12,00 €');
+  expect(plain(formatMoney(Number.NaN))).toBe('0,00 €');
+});
+
+test('nombres, pourcentages, centimes', () => {
+  expect(plain(formatNumber(12345))).toBe('12 345');
+  expect(plain(formatNumber(3.14159, 1))).toBe('3,1');
+  expect(plain(formatPercent(0.256))).toBe('26 %');
+  expect(roundCents(1.005 + 0.004)).toBe(1.01);
+  expect(roundCents(2.333)).toBe(2.33);
+});
+
+test('date en toutes lettres', () => {
+  expect(formatDate(0)).toBe('lundi 1 mars 2027');
+  expect(formatDate(5)).toBe('samedi 6 mars 2027');
 });
