@@ -112,6 +112,10 @@ Des boutiques concurrentes dans chaque quartier, avec leurs prix, leur qualité 
 
 Une carte le matin, avec 2 ou 3 choix et leurs conséquences annoncées quand elles sont certaines. Commandes spéciales (gâteau de mariage), inspection d'hygiène, panne de four, grève des transports, canicule, critique gastronomique, employé malade, offre d'un fournisseur, travaux dans la rue, fête de quartier…
 
+### Contre la routine
+
+Gérer une boutique a sa routine ; le jeu la rend automatisable (plan suggéré, réassort, gérants) et la casse par des sources de variété qui se renouvellent : événements, météo et saisons, concurrents qui réagissent, employés qui évoluent, **commandes de clients** à préparer pour une date, **défis du mois** générés, contrats d'entreprise. Chaque jalon ajoute des mécaniques, pas seulement des chiffres.
+
 ### Journal et succès
 
 Une mission à la fois guide l'apprentissage puis la croissance ; des succès récompensent les exploits et les styles de jeu.

@@ -345,8 +345,30 @@ Après la 32e : « Votre entreprise a tout d'une grande. La suite arrive avec l'
 | `annee` | Premier anniversaire | un an d'activité |
 | `cinq_ans` | Cinq ans déjà | cinq ans d'activité |
 | `premium` | Que du bon | tous les ingrédients en gamme bio ou premium pendant un mois |
+| `defis_6` | Toujours plus | réussir 6 défis du mois |
 
 ## 17. Prénoms et noms
 
 Prénoms : Léa, Hugo, Chloé, Lucas, Manon, Nathan, Emma, Louis, Camille, Jules, Inès, Gabriel, Sarah, Arthur, Jade, Raphaël, Lina, Adam, Zoé, Tom, Louise, Malik, Alice, Yanis, Clara, Noah, Anaïs, Sacha, Mila, Enzo, Rose, Théo, Nina, Samuel, Lucie, Mehdi, Julia, Antoine, Eva, Karim.
 Noms : Martin, Bernard, Dubois, Thomas, Robert, Richard, Petit, Durand, Leroy, Moreau, Simon, Laurent, Lefebvre, Michel, Garcia, David, Bertrand, Roux, Vincent, Fournier, Morel, Girard, André, Mercier, Dupont, Lambert, Bonnet, François, Martinez, Legrand, Garnier, Faure, Rousseau, Blanc, Guerin, Muller, Henry, Roussel, Nicolas, Perrin.
+
+## 18. Commandes de clients (anti-routine, générées)
+
+À partir de l'étape 2, chaque matin, 15 % de chances d'une commande (au plus 3 en attente). Une commande : un client (prénom + nom, §17), un produit débloqué parmi ceux à forte valeur (tarte, gâteau, macarons, éclairs, galette en janvier, sinon croissants ou pains au chocolat en grande quantité), une quantité (tarte 1–4, gâteau 1–3, macarons 2–10, éclairs 6–24, viennoiseries 20–80), une date de retrait (2 à 6 jours plus tard), un prix proposé (1 à 1,3 × référence). On accepte ou refuse. Le jour du retrait, les produits sont pris dans le stock avant les clients ; s'ils manquent : réputation −5 et un avis négatif possible. Honorée : réputation +2. Un gâteau de mariage (§14) suit les mêmes règles.
+
+## 19. Défis du mois (anti-routine, générés)
+
+Chaque 1er du mois (dès le premier mois complet), un défi tiré parmi ces modèles, adapté à l'étape et aux produits débloqués, avec une récompense en argent ou en réputation :
+
+| modèle | exemple | objectif | récompense |
+|---|---|---|---|
+| `volume` | « Vendre 600 croissants ce mois-ci » | 1,3 × les ventes du produit le mois dernier (au moins 100) | 15 × prix de référence × 10 |
+| `nouveau` | « Faire découvrir les éclairs : en vendre 150 » | un produit vendu moins de 50 fois le mois dernier | réputation +5 |
+| `gaspi` | « Moins de 3 % d'invendus jetés » | jetés / produits < 3 % | 300 € × étape |
+| `qualite` | « Tenir 8/10 de qualité moyenne » | qualité moyenne vendue ≥ 8/10 | réputation +5 |
+| `clientele` | « Attirer 400 gourmets » | 1,25 × les clients de ce groupe le mois dernier (au moins 100) | 400 € × étape |
+| `equipe` | « Garder le moral de l'équipe au-dessus de 70 » | moral moyen ≥ 70 chaque jour (étape 2+) | 500 € × étape |
+| `marge` | « Dégager 25 % de marge » | résultat / chiffre d'affaires ≥ 25 % | 600 € × étape |
+| `ponctualite` | « Honorer toutes les commandes du mois » | au moins 3 commandes, aucune manquée (étape 2+) | réputation +5 |
+
+Le défi en cours s'affiche dans le Journal avec sa progression ; réussi ou non, il est remplacé le 1er du mois suivant. Succès associé : `defis_6` « Toujours plus » — réussir 6 défis du mois.
