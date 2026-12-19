@@ -54,6 +54,12 @@ Départ d'une partie (et de chaque refondation) : minerai 30, oxygène 100, le r
 | `garden` | Jardin de détente | métal 20 000, oxygène 10 000 | 1.25 | — (synergies) | énergie 2 | 1 | rech. `bien_etre` |
 | `ice` | Extracteur de glace | ore 2 000, métal 100 | 1.18 | oxygène 5, ore 2 | énergie 2 | 1 | 1re refondation |
 | `wind` | Collecteur de vent solaire | métal 1 000 | 1.20 | énergie 25 | — | 0 | 4e refondation ; uniquement en bordure de grille |
+| `geothermal` | Puits géothermique | ore 3 000, métal 300 | 1.18 | énergie 12 | — | 1 | rech. `geothermie` |
+| `smelter` | Haut fourneau | ore 8 000, métal 1 500 | 1.20 | métal 3 | ore 20, énergie 8 | 3 | rech. `metallurgie` |
+| `observatory` | Observatoire | métal 8 000 | 1.22 | données 2 | énergie 4 | 2 | rech. `astronomie` |
+| `drone_bay` | Baie de drones | métal 20 000, composants 300 | 1.22 | ore 50, métal 2 | énergie 12 | 0 | rech. `drones` |
+| `cryo` | Laboratoire cryogénique | oxygène 50 000, composants 500 | 1.24 | données 25 | énergie 25 | 4 | rech. `cryogenie` |
+| `antimatter` | Réacteur à antimatière | composants 100 000 | 1.30 | énergie 1 000 | — | 5 | 10e refondation |
 
 Effets spéciaux par niveau :
 - **Spatioport** : récompenses des événements +20 % par niveau (sur tous les spatioports cumulés).
@@ -79,6 +85,13 @@ Entre baies **orthogonalement adjacentes**. Le bonus s'applique à la production
 | 12 | Recycleur → Extracteur de glace | +25 % | 1re refondation |
 | 13 | Foreuse → Foreuse profonde | +30 % | 2e refondation |
 | 14 | Commandement → Centre de calcul (« Cœur de station ») | +100 % | 5e refondation |
+| 15 | Foreuse profonde → Puits géothermique | +20 % | ère 2 |
+| 16 | Réacteur à fusion → Haut fourneau | +20 % | ère 2 |
+| 17 | Observatoire → Laboratoire, Centre de calcul | +20 % | ère 2 |
+| 18 | Baie de drones → Foreuse, Foreuse profonde | +15 % | ère 2 |
+| 19 | Serre hydroponique → Laboratoire cryogénique | +25 % | ère 2 |
+| 20 | Haut fourneau → Quartiers | **−15 %** (chaleur) | ère 2 |
+| 21 | Baie de drones → Baie de drones (« Essaim ») | +20 % | 6e refondation |
 
 L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol / appui la liste des voisins qui y contribuent.
 
@@ -101,6 +114,11 @@ L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol 
 | `calcul` | Calcul distribué | données 2 500 | alliages | débloque Centre de calcul |
 | `automatisation` | Automatisation | données 5 000 | calcul | toute production ×1.5 |
 | `extension_2` | Extension modulaire II | données 8 000 | extension_1, automatisation | grille 5×5 |
+| `geothermie` | Géothermie | données 600 | forage_profond | débloque Puits géothermique |
+| `lampes_uv` | Lampes UV | données 900 | hydroponie | Serre ×2 |
+| `metallurgie` | Métallurgie | données 1 200 | alliages | débloque Haut fourneau |
+| `forets_diamant` | Forets diamantés | données 3 000 | forage_profond | Foreuse profonde ×2 |
+| `fusion_avancee` | Fusion avancée | données 6 000 | fusion | Réacteur à fusion ×2 |
 | `ere_station` | Plans de la station | données 20 000, métal 50 000 | automatisation, extension_2 | **débloque l'ère 2** |
 | `stockage_energie` | Stockage d'énergie | données 30 000 | ere_station | débloque Batterie |
 | `electronique` | Électronique | données 50 000 | ere_station | débloque Usine de composants |
@@ -112,6 +130,11 @@ L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol 
 | `supraconducteurs` | Supraconducteurs | données 1e6, composants 2 000 | electronique | toute production d'énergie ×2 |
 | `extension_4` | Extension modulaire IV | données 3e6, composants 10 000 | extension_3 | grille 7×7 |
 | `ingenierie_quantique` | Ingénierie quantique | données 1e7, composants 50 000 | supraconducteurs, extension_4 | toute production ×2 |
+| `astronomie` | Astronomie | données 40 000 | ere_station | débloque Observatoire |
+| `protocoles_crise` | Protocoles de crise | données 60 000 | ere_station | événements ×1.25 plus fréquents |
+| `drones` | Drones autonomes | données 200 000, composants 300 | electronique | débloque Baie de drones |
+| `cryogenie` | Cryogénie | données 400 000, composants 500 | bien_etre, electronique | débloque Laboratoire cryogénique |
+| `nanomateriaux` | Nanomatériaux | données 2e6, composants 5 000 | supraconducteurs | toute production ×1.5 |
 
 ## 7. Événements (ère 2)
 
@@ -134,15 +157,25 @@ L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol 
 | `inspection` | Inspection de routine | — | **Coopérer** : gain données 120 s et tout ×1.1 pendant 600 s · **Écourter** : gain minerai 60 s |
 | `surcharge` | Surcharge du réacteur | possède un réacteur | **Purger** : réacteurs ×0 pendant 60 s · **Pousser** : réacteurs ×3 pendant 120 s ; 25 % un réacteur désactivé 300 s |
 | `anomalie` | Anomalie spatiale | 3e refondation ; tirage 10 % | **Étudier** : données ×5 pendant 300 s · **Exploiter** : +1 plan |
+| `contrebandiers` | Contrebandiers | — | **Acheter des composants** : coût métal 300 s, gain composants 300 s · **Les chasser** : gain métal 60 s · **Ignorer** |
+| `epidemie` | Fièvre spatiale | — | **Quarantaine** : équipage ×0.5 pendant 120 s · **Laisser courir** : 50 % aucun effet, sinon tout ×0.6 pendant 300 s |
+| `fete` | Anniversaire de la station | — | **Organiser une fête** : coût oxygène 120 s, tout ×1.3 pendant 600 s · **Continuer le travail** : gain minerai 120 s |
+| `drones_deregles` | Drones déréglés | possède une baie de drones | **Reprogrammer** : coût composants 60 s · **Laisser faire** : 50 % baies de drones ×3 pendant 180 s, sinon une baie de drones désactivée 300 s |
+| `eruption` | Éruption cryovolcanique | possède un puits géothermique | **Capter l'énergie** : puits ×4 pendant 120 s · **Récolter la glace** : gain oxygène 120 s |
+| `epave` | Épave dérivante | — | **Récupérer la coque** : gain métal 400 s · **Fouiller les archives** : gain données 400 s · **Démonter l'électronique** : gain composants 60 s |
+| `alignement` | Alignement planétaire | possède un observatoire | **Observer** : données ×3 pendant 300 s · **Calibrer les panneaux** : panneaux ×2 pendant 300 s |
+| `greve` | Revendications de l'équipage | — | **Accorder une prime** : coût métal 180 s, tout ×1.2 pendant 600 s · **Refuser** : équipage ×0.7 pendant 300 s |
+| `convoi` | Convoi marchand | 8e refondation ; tirage 30 % | **Grand échange** : coût minerai 600 s, gain composants 600 s · **Investir** : coût métal 600 s, gain données 1 200 s |
 
 ## 8. Refondation de la station
 
+- « Probabilité favorable » d'un `chance` = sa branche `then` ; `bonne_etoile` ajoute 0.15 à `p` (max 1).
 - **Disponible** quand `ere_station` est acquise et que le gain de plans ≥ 1.
 - **Gain** : `plans = floor(10 × (métalProduitCetteRefondation / 1e6)^0.4)`.
 - **Bonus permanent** : toute production × `(1 + 0.02 × plansGagnésAuTotal)`.
 - **Réinitialisé** : ressources (valeurs de départ), grille (3×3 avec commandement), recherches, effets actifs, événement en cours.
 - **Conservé** : plans, améliorations permanentes, objectifs, succès, statistiques, compteur de refondations, débloquages de refondation.
-- **Nouveautés par refondation** (affichées avant de confirmer) : 1re → Extracteur de glace + synergie 12 ; 2e → synergie 13 ; 3e → événement Anomalie ; 4e → Collecteur de vent solaire ; 5e → synergie 14 « Cœur de station ». Au-delà : uniquement plans et bonus (les ères suivantes en ajouteront).
+- **Nouveautés par refondation** (affichées avant de confirmer) : 1re → Extracteur de glace + synergie 12 ; 2e → synergie 13 ; 3e → événement Anomalie ; 4e → Collecteur de vent solaire ; 5e → synergie 14 « Cœur de station » ; 6e → synergie 21 « Essaim » ; 8e → événement Convoi marchand ; 10e → Réacteur à antimatière. Entre et au-delà : plans et bonus (les ères suivantes en ajouteront).
 
 **Améliorations permanentes** (payées en plans) :
 
@@ -156,6 +189,10 @@ L'interface affiche sur chaque baie le multiplicateur de synergie, et en survol 
 | `equipage_aguerri` | Équipage aguerri | 15 | quartiers +2 équipage par niveau |
 | `economie_echelle` | Économie d'échelle | 25 | croissance de coût de tous les modules −0.01 |
 | `efficacite` | Efficacité (niveaux illimités) | 3 × 2^niveau | toute production ×1.25 par niveau |
+| `bonne_etoile` | Bonne étoile | 20 | probabilités favorables des événements +15 points |
+| `negociateurs` | Négociateurs | 15 | coûts des événements ×0.7 |
+| `sondes` | Sondes pré-déployées | 12 | événements ×1.25 plus fréquents |
+| `heritage` | Héritage | 30 | chaque refondation démarre avec Raffinage et Extension modulaire I acquises |
 
 ## 9. Objectifs (journal, dans l'ordre)
 
@@ -177,19 +214,29 @@ Un seul objectif actif à la fois ; récompense versée à l'accomplissement.
 | 12 | Acquérir Extension modulaire I | données 200 |
 | 13 | Atteindre 50 niveaux de modules au total | métal 200 |
 | 14 | Construire une Foreuse profonde | minerai 10 000 |
-| 15 | Construire un Réacteur à fusion | métal 1 000 |
-| 16 | Construire un Centre de calcul | données 2 000 |
-| 17 | Acquérir Automatisation | métal 5 000 |
-| 18 | Acquérir Plans de la station (ère 2) | données 10 000 |
-| 19 | Activer 3 synergies positives | métal 20 000 |
-| 20 | Répondre à 3 événements | données 30 000 |
-| 21 | Produire 100 composants au total | composants 50 |
-| 22 | Acquérir Extension modulaire III | composants 200 |
-| 23 | Effectuer une refondation | plans 2 |
-| 24 | Atteindre le niveau 50 sur un module | plans 3 |
-| 25 | Acquérir Ingénierie quantique | plans 5 |
+| 15 | Construire un Puits géothermique | métal 500 |
+| 16 | Construire un Réacteur à fusion | métal 1 000 |
+| 17 | Construire un Haut fourneau | minerai 50 000 |
+| 18 | Construire un Centre de calcul | données 2 000 |
+| 19 | Acquérir Automatisation | métal 5 000 |
+| 20 | Acquérir Extension modulaire II | données 5 000 |
+| 21 | Acquérir Plans de la station (ère 2) | données 10 000 |
+| 22 | Activer 3 synergies positives | métal 20 000 |
+| 23 | Répondre à 3 événements | données 30 000 |
+| 24 | Construire un Observatoire | données 40 000 |
+| 25 | Produire 100 composants au total | composants 50 |
+| 26 | Construire une Baie de drones | composants 200 |
+| 27 | Acquérir Extension modulaire III | composants 300 |
+| 28 | Effectuer une refondation | plans 2 |
+| 29 | Acheter une amélioration permanente | plans 2 |
+| 30 | Construire un Laboratoire cryogénique | composants 2 000 |
+| 31 | Atteindre le niveau 50 sur un module | plans 3 |
+| 32 | Répondre à 25 événements | plans 3 |
+| 33 | Acquérir Extension modulaire IV | plans 5 |
+| 34 | Effectuer 5 refondations | plans 10 |
+| 35 | Acquérir toutes les recherches | plans 20 |
 
-Après le 25e : « Toutes les missions du jalon sont accomplies — de nouvelles arriveront avec les prochaines ères. »
+Après le 35e : « Toutes les missions du jalon sont accomplies — de nouvelles arriveront avec les prochaines ères. »
 
 ## 10. Succès
 
@@ -223,6 +270,16 @@ Chaque succès donne **+1 % de production** (additif : `1 + 0.01 × nombre`). Co
 | `jeu_365j` | Vétéran | 365 jours de jeu cumulé |
 | `toute_recherche` | Savoir absolu | toutes les recherches du jalon acquises |
 | `sans_pause` | Débrouillard | atteindre l'ère 2 sans jamais manquer d'oxygène pendant la refondation en cours |
+| `minerai_5` | Ceinture d'astéroïdes | 1e15 minerai produits au total |
+| `composants_2` | Nanousine | 1e7 composants produits |
+| `fusion_10` | Petit soleil | un Réacteur à fusion niveau 10 |
+| `drones_50` | Essaim | une Baie de drones niveau 50 |
+| `grille_7` | Station tentaculaire | grille 7×7 |
+| `ca_tremble` | Ça tremble | une synergie négative active |
+| `plans_100` | Archiviste | 100 plans gagnés au total |
+| `efficacite_10` | Optimisation extrême | Efficacité niveau 10 |
+| `energie_1e6` | Centrale stellaire | 1e6 énergie produite par seconde |
+| `evenements_500` | Vétéran des crises | 500 événements résolus |
 
 ## 11. Statistiques affichées
 
