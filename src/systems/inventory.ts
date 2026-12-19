@@ -124,16 +124,17 @@ export function productQty(shop: Shop, product: ProductId): number {
 }
 
 /** Prend jusqu'à `qty` produits, plus vieux d'abord ; `ages` donne l'âge en jours de chaque unité prise. */
-export function takeProduct(shop: Shop, product: ProductId, qty: number, day: number): { shop: Shop; ages: number[] } {
+export function takeProduct(shop: Shop, product: ProductId, qty: number, day: number): { shop: Shop; ages: number[]; qs: number[] } {
   const ages: number[] = [];
+  const qs: number[] = [];
   let left = Math.max(0, Math.floor(qty));
   const lots = [...(shop.stock[product] ?? [])].sort((a, b) => a.made - b.made).map(l => {
     const take = Math.min(l.qty, left);
     left -= take;
-    for (let i = 0; i < take; i++) ages.push(day - l.made);
+    for (let i = 0; i < take; i++) { ages.push(day - l.made); qs.push(l.q); }
     return { ...l, qty: l.qty - take };
   }).filter(l => l.qty > 0);
-  return { shop: { ...shop, stock: { ...shop.stock, [product]: lots } }, ages };
+  return { shop: { ...shop, stock: { ...shop.stock, [product]: lots } }, ages, qs };
 }
 
 /** Fin de journée : jette les lots dont la durée de vie est écoulée (fabriqué le jour d, durée n : vendu jusqu'au jour d + n − 1). */
