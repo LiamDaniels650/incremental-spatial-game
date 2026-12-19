@@ -7,6 +7,7 @@ import { laborMinutes, place, type Worker } from './production';
 import { present, workersFor } from './staff';
 
 export const MAX_HOURS = 14;
+const ADMIN_POSTPONE = 10;
 const ZERO: FounderHours = { production: 0, sales: 0, admin: 0 };
 
 const active = (s: GameState, kind: string) => s.effects.filter(e => e.kind === kind && (e.from ?? -Infinity) <= s.day && s.day < e.until);
@@ -46,7 +47,10 @@ export function autoHours(s: GameState): FounderHours {
     }
   }
   sales = Math.min(sales, cap);
-  const admin = Math.min(adminNeeded(s), cap - sales);
+  // les jours sans boutique ouverte, la gestion attend (jour de repos) sauf si le retard devient lourd
+  const workday = !!shop && openSlots(s, shop).some(Boolean);
+  const due = adminNeeded(s);
+  const admin = Math.min(workday || s.adminBacklog >= ADMIN_POSTPONE ? due : 0, cap - sales);
   production = Math.min(production, cap - sales - admin);
   return { production: round2(production), sales, admin: round2(admin) };
 }

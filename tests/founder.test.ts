@@ -56,3 +56,8 @@ test('répartition automatique : vente sur les créneaux ouverts, jamais plus de
   expect(h.production + h.sales + h.admin).toBeLessThanOrEqual(14);
   expect(h.admin).toBeCloseTo(0.5, 6);
 });
+
+test('jour sans boutique ouverte : la gestion attend, c\u2019est un jour de repos', () => {
+  expect(autoHours(game({ day: 0 }))).toEqual({ production: 0, sales: 0, admin: 0 });
+  expect(autoHours(game({ day: 0, adminBacklog: 12 })).admin).toBeCloseTo(12.5, 6);
+});
