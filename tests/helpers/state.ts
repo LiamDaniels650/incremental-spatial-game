@@ -4,7 +4,7 @@ import type { GameState, ModuleId, ResourceId } from '../../src/core/types';
 
 /** Partie de test : grille `size`, modules placés par index, ressources et recherches données. */
 export function game(opts: {
-  size?: number; bays?: Record<number, [ModuleId, number]>; res?: Partial<Record<ResourceId, number | string>>;
+  size?: number; bays?: Record<number, readonly [ModuleId, number]>; res?: Partial<Record<ResourceId, number | string>>;
   research?: string[]; refoundations?: number; upgrades?: Record<string, number>;
 } = {}): GameState {
   const s = newGame(0, 1);
