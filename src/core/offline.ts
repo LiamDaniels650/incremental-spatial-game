@@ -15,7 +15,7 @@ export function simulateOffline(s: GameState, seconds: number): GameState {
   let left = total;
   while (left > 1e-9) {
     const dt = Math.min(step, left);
-    next = tick(next, dt, { online: false });
+    next = tick(next, dt, { online: false, progress: false });
     left -= dt;
   }
   next = { ...next, stats: { ...next.stats, longestOffline: Math.max(next.stats.longestOffline, total) } };

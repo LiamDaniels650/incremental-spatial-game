@@ -3,7 +3,7 @@ import type { ResearchDef } from '../content/types';
 import { D } from '../core/decimal';
 import type { Cost, GameState, ResourceId } from '../core/types';
 import { canAfford, pay, resizeGrid } from './grid';
-import { hasResearch } from './unlocks';
+import { hasResearch, researchInfo } from './unlocks';
 
 const BY_ID = new Map(RESEARCH.map(r => [r.id, r]));
 
@@ -40,13 +40,9 @@ export function buyResearch(s: GameState, id: string): GameState {
 }
 
 export function offlineCapHours(s: GameState): number {
-  let h = 8;
-  for (const r of RESEARCH) if (hasResearch(s, r.id)) for (const e of r.effects) if (e.kind === 'offlineCap') h = Math.max(h, e.hours);
-  return h + (s.prestige.upgrades.veille_longue ? 8 : 0);
+  return researchInfo(s).offlineCap + (s.prestige.upgrades.veille_longue ? 8 : 0);
 }
 
 export function eventRateMultiplier(s: GameState): number {
-  let m = s.prestige.upgrades.sondes ? 1.25 : 1;
-  for (const r of RESEARCH) if (hasResearch(s, r.id)) for (const e of r.effects) if (e.kind === 'eventRate') m *= e.factor;
-  return m;
+  return researchInfo(s).eventRate * (s.prestige.upgrades.sondes ? 1.25 : 1);
 }

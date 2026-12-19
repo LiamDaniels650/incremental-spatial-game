@@ -2,6 +2,8 @@ import type { AchievementDef } from './types';
 import type { GameState, ResourceId } from '../core/types';
 import { levelOf, has, gridFull } from './helpers';
 import { RESEARCH } from './research';
+import { activeSynergyCount, negativeSynergyCount } from '../systems/modifiers';
+import { computeRates } from '../systems/production';
 
 const produced = (id: string, name: string, resource: ResourceId, amount: number, label: string): AchievementDef =>
   ({ id, name, description: `${label}`, check: (s: GameState) => s.stats.produced[resource].gte(amount) });
@@ -26,9 +28,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'drones_50', name: 'Essaim', description: 'Une Baie de drones au niveau 50', check: s => levelOf(s, 'drone_bay') >= 50 },
   { id: 'grille_pleine', name: 'Pas un mètre carré', description: 'Remplir entièrement une grille d’au moins 4×4', check: s => s.grid.size >= 4 && gridFull(s) },
   { id: 'grille_7', name: 'Station tentaculaire', description: 'Atteindre une grille 7×7', check: s => s.grid.size >= 7 },
-  { id: 'synergies_5', name: 'Harmonie', description: '5 synergies positives actives', check: () => false },
-  { id: 'synergies_10', name: 'Symphonie', description: '10 synergies positives actives', check: () => false },
-  { id: 'ca_tremble', name: 'Ça tremble', description: 'Avoir une synergie négative active', check: () => false },
+  { id: 'synergies_5', name: 'Harmonie', description: '5 synergies positives actives', check: s => activeSynergyCount(s) >= 5 },
+  { id: 'synergies_10', name: 'Symphonie', description: '10 synergies positives actives', check: s => activeSynergyCount(s) >= 10 },
+  { id: 'ca_tremble', name: 'Ça tremble', description: 'Avoir une synergie négative active', check: s => negativeSynergyCount(s) >= 1 },
   { id: 'evenements_10', name: 'Gestionnaire de crise', description: '10 événements résolus', check: s => s.stats.eventsResolved >= 10 },
   { id: 'evenements_100', name: 'Rien ne m’étonne', description: '100 événements résolus', check: s => s.stats.eventsResolved >= 100 },
   { id: 'evenements_500', name: 'Vétéran des crises', description: '500 événements résolus', check: s => s.stats.eventsResolved >= 500 },
@@ -37,7 +39,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'refondation_20', name: 'Bâtisseur éternel', description: '20 refondations', check: s => s.prestige.refoundations >= 20 },
   { id: 'plans_100', name: 'Archiviste', description: '100 plans gagnés au total', check: s => s.prestige.plansEver.gte(100) },
   { id: 'efficacite_10', name: 'Optimisation extrême', description: 'Efficacité au niveau 10', check: s => (s.prestige.upgrades.efficacite ?? 0) >= 10 },
-  { id: 'energie_1e6', name: 'Centrale stellaire', description: 'Produire 1 million d’énergie par seconde', check: () => false },
+  { id: 'energie_1e6', name: 'Centrale stellaire', description: 'Produire 1 million d’énergie par seconde', check: s => computeRates(s).energyProduced.gte(1e6) },
   { id: 'absence_8h', name: 'Bon retour', description: 'Revenir après 8 h d’absence', check: (_s, ctx) => ctx.offlineSeconds >= 8 * 3600 },
   { id: 'jeu_1j', name: 'Habitué', description: '1 jour de jeu cumulé', check: s => played(s) >= DAY },
   { id: 'jeu_7j', name: 'Résident', description: '7 jours de jeu cumulé', check: s => played(s) >= 7 * DAY },

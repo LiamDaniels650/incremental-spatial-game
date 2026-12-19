@@ -25,7 +25,17 @@ function ratio(a: Decimal, b: Decimal): number {
   return Math.min(1, a.div(b).toNumber());
 }
 
+const ratesCache = new WeakMap<GameState, Rates>();
+
 export function computeRates(s: GameState): Rates {
+  const cached = ratesCache.get(s);
+  if (cached) return cached;
+  const rates = computeRatesUncached(s);
+  ratesCache.set(s, rates);
+  return rates;
+}
+
+function computeRatesUncached(s: GameState): Rates {
   const global = globalMultiplier(s);
   const energyUse = effectFactor(s, 'energyUse');
   const crewFactor = effectFactor(s, 'crew');

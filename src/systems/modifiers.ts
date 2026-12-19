@@ -1,10 +1,9 @@
 import { MODULES } from '../content/modules';
-import { RESEARCH } from '../content/research';
 import { SYNERGIES } from '../content/synergies';
 import { Decimal, D } from '../core/decimal';
 import type { EffectTarget, GameState, ModuleId } from '../core/types';
 import { neighbors } from './grid';
-import { checkCondition, era, hasResearch } from './unlocks';
+import { checkCondition, era, researchInfo } from './unlocks';
 
 export function isEffectActive(s: GameState, e: GameState['effects'][number]): boolean {
   return (e.startsAt ?? -Infinity) <= s.clock && s.clock < e.endsAt;
@@ -18,44 +17,56 @@ export function effectFactor(s: GameState, target: EffectTarget): number {
 }
 
 function researchMult(s: GameState, target: ModuleId | 'all' | 'energy'): number {
-  let m = 1;
-  for (const r of RESEARCH) {
-    if (!hasResearch(s, r.id)) continue;
-    for (const e of r.effects) if (e.kind === 'mult' && e.target === target) m *= e.factor;
-  }
-  return m;
+  return researchInfo(s).mult.get(target) ?? 1;
 }
 
 export interface SynergySource { synergyId: string; from: number; bonus: number }
+export interface SynergyResult { multiplier: number; sources: SynergySource[] }
 
-export function synergyAt(s: GameState, index: number): { multiplier: number; sources: SynergySource[] } {
-  const bay = s.grid.bays[index];
-  if (!bay || era(s) < 2) return { multiplier: 1, sources: [] };
-  const sources: SynergySource[] = [];
+const NONE: SynergyResult = { multiplier: 1, sources: [] };
+const synergyCache = new WeakMap<GameState['grid'], { key: string; results: SynergyResult[] }>();
+
+function computeSynergies(s: GameState): SynergyResult[] {
+  if (era(s) < 2) return s.grid.bays.map(() => NONE);
   const memory = s.prestige.upgrades.memoire_synergies ? 1.5 : 1;
-  for (const syn of SYNERGIES) {
-    if (!syn.targets.includes(bay.module) || !checkCondition(s, syn.unlock)) continue;
-    for (const n of neighbors(s.grid.size, index)) {
-      const nb = s.grid.bays[n];
-      if (nb && syn.sources.includes(nb.module)) {
-        sources.push({ synergyId: syn.id, from: n, bonus: syn.bonus > 0 ? syn.bonus * memory : syn.bonus });
+  const active = SYNERGIES.filter(syn => checkCondition(s, syn.unlock));
+  return s.grid.bays.map((bay, index) => {
+    if (!bay) return NONE;
+    const sources: SynergySource[] = [];
+    for (const syn of active) {
+      if (!syn.targets.includes(bay.module)) continue;
+      for (const n of neighbors(s.grid.size, index)) {
+        const nb = s.grid.bays[n];
+        if (nb && syn.sources.includes(nb.module)) {
+          sources.push({ synergyId: syn.id, from: n, bonus: syn.bonus > 0 ? syn.bonus * memory : syn.bonus });
+        }
       }
     }
-  }
-  const total = sources.reduce((a, x) => a + x.bonus, 0);
-  return { multiplier: Math.max(0.1, 1 + total), sources };
+    if (sources.length === 0) return NONE;
+    const total = sources.reduce((a, x) => a + x.bonus, 0);
+    return { multiplier: Math.max(0.1, 1 + total), sources };
+  });
+}
+
+function allSynergies(s: GameState): SynergyResult[] {
+  const key = `${era(s)}|${s.prestige.refoundations}|${s.prestige.upgrades.memoire_synergies ?? 0}`;
+  const cached = synergyCache.get(s.grid);
+  if (cached && cached.key === key) return cached.results;
+  const results = computeSynergies(s);
+  synergyCache.set(s.grid, { key, results });
+  return results;
+}
+
+export function synergyAt(s: GameState, index: number): SynergyResult {
+  return allSynergies(s)[index] ?? NONE;
 }
 
 export function activeSynergyCount(s: GameState): number {
-  let n = 0;
-  s.grid.bays.forEach((_, i) => { n += synergyAt(s, i).sources.filter(x => x.bonus > 0).length; });
-  return n;
+  return allSynergies(s).reduce((n, r) => n + r.sources.filter(x => x.bonus > 0).length, 0);
 }
 
 export function negativeSynergyCount(s: GameState): number {
-  let n = 0;
-  s.grid.bays.forEach((_, i) => { n += synergyAt(s, i).sources.filter(x => x.bonus < 0).length; });
-  return n;
+  return allSynergies(s).reduce((n, r) => n + r.sources.filter(x => x.bonus < 0).length, 0);
 }
 
 export function globalMultiplier(s: GameState): Decimal {

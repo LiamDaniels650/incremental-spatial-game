@@ -1,6 +1,7 @@
 import type { ObjectiveDef } from './types';
 import { owns, levelOf, totalLevels, has, gridFull } from './helpers';
 import { RESEARCH } from './research';
+import { activeSynergyCount } from '../systems/modifiers';
 
 const build = (id: Parameters<typeof owns>[1], name: string, reward: ObjectiveDef['reward']): ObjectiveDef =>
   ({ text: `Construire ${name}`, check: s => owns(s, id), reward });
@@ -29,7 +30,7 @@ export const OBJECTIVES: ObjectiveDef[] = [
   research('automatisation', 'Automatisation', { metal: 5000 }),
   research('extension_2', 'Extension modulaire II', { research: 5000 }),
   research('ere_station', 'Plans de la station (ère 2)', { research: 10000 }),
-  { text: 'Activer 3 synergies positives', check: () => false /* complété en Task 8 */, reward: { metal: 20000 } },
+  { text: 'Activer 3 synergies positives', check: s => activeSynergyCount(s) >= 3, reward: { metal: 20000 }, progress: s => [activeSynergyCount(s), 3] },
   { text: 'Répondre à 3 événements', check: s => s.stats.eventsResolved >= 3, reward: { research: 30000 }, progress: s => [s.stats.eventsResolved, 3] },
   build('observatory', 'un Observatoire', { research: 40000 }),
   { text: 'Produire 100 composants au total', check: s => s.stats.produced.components.gte(100), reward: { components: 50 }, progress: s => [s.stats.produced.components.toNumber(), 100] },

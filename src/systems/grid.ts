@@ -1,15 +1,12 @@
 import { MODULES } from '../content/modules';
-import { RESEARCH } from '../content/research';
 import { Decimal, D } from '../core/decimal';
 import type { Cost, GameState, Grid, ModuleId, ResourceId } from '../core/types';
-import { era, hasResearch, isModuleUnlocked } from './unlocks';
+import { era, isModuleUnlocked, researchInfo } from './unlocks';
 
 export { era, isModuleUnlocked, hasResearch } from './unlocks';
 
 export function costMultiplier(s: GameState): number {
-  let m = 1;
-  for (const r of RESEARCH) if (hasResearch(s, r.id)) for (const e of r.effects) if (e.kind === 'costMult') m *= e.factor;
-  return m;
+  return researchInfo(s).costMult;
 }
 
 export function growthFor(s: GameState, id: ModuleId): number {
