@@ -1,4 +1,7 @@
 import { dateOf } from './calendar';
+import { PRODUCTS } from '../content/products';
+import { RIVALS } from '../content/districts';
+import { START_CASH } from '../content/finance';
 import type { Founder, GameState, MonthReport, RivalState, Shop } from './types';
 
 export const CURRENT_VERSION = 1;
@@ -8,7 +11,7 @@ export function emptyMonth(day: number): MonthReport {
   return {
     year: d.year, month: d.month, revenue: 0, ingredients: 0, wages: 0, rent: 0, other: 0, result: 0, cashEnd: 0,
     share: {}, sales: {}, produced: 0, thrown: 0, segments: {}, qualitySum: 0, qualityCount: 0,
-    ordersDone: 0, ordersMissed: 0, moraleMin: 100,
+    ordersDone: 0, ordersMissed: 0, moraleMin: 100, minCash: Infinity, maxFounderHours: 0,
   };
 }
 
@@ -30,18 +33,19 @@ export function marketStall(): Shop {
 }
 
 // Valeurs reprises du contenu (§4 prix de référence, §8 concurrent du marché) ; le contenu les vérifie.
-const START_PRICES = { baguette: 1.2, campagne: 3.8, croissant: 1.3, cookie: 2.2 };
+const START_RECIPES = ['baguette', 'campagne', 'croissant', 'cookie'] as const;
+const START_PRICES = Object.fromEntries(START_RECIPES.map(id => [id, PRODUCTS[id].refPrice]));
 const MARKET_RIVAL: RivalState = {
-  id: 'fournil_marche', district: 'marche', priceIndex: 1, promoUntil: null, reputation: 55,
+  id: 'fournil_marche', district: 'marche', priceIndex: RIVALS.fournil_marche.priceIndex, promoUntil: null, reputation: RIVALS.fournil_marche.reputation,
   shareHistory: [], lowMonths: 0, closedSince: null,
 };
 
 export function newGame(seed: number): GameState {
   return {
-    version: CURRENT_VERSION, seed, rng: (Math.imul(seed, 0x9e3779b1) ^ 0x5bd1e995) | 0, day: 0, stage: 1, cash: 3000,
+    version: CURRENT_VERSION, seed, rng: (Math.imul(seed, 0x9e3779b1) ^ 0x5bd1e995) | 0, day: 0, stage: 1, cash: START_CASH,
     founder: newFounder(), shops: [marketStall()], lab: null,
     ingredients: {}, orders: [], standingOrders: [],
-    recipes: ['baguette', 'campagne', 'croissant', 'cookie'], trainings: [], prices: { ...START_PRICES },
+    recipes: [...START_RECIPES], trainings: [], prices: { ...START_PRICES },
     staff: [], candidates: [],
     loans: [], loansTaken: [], overdraftDays: 0, safeguards: 0, liquidations: 0, safeguardUntil: null,
     rivals: [{ ...MARKET_RIVAL }], effects: [],

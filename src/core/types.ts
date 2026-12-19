@@ -69,13 +69,14 @@ export interface RivalState {
   reputation: number; shareHistory: number[]; lowMonths: number; closedSince: number | null;
 }
 
+/** Effet temporaire : actif quand from ≤ jour < until. Sortes : visitors, price, oven, ingredientPrice, closedSlots (masque), closedDay, noonBonus, marketing, founderAbsent. */
 export interface TimedEffect {
-  kind: string; value: number; until: number;
-  district?: DistrictId; segment?: SegmentId; product?: ProductId; shopId?: string;
+  kind: string; value: number; until: number; from?: number;
+  district?: DistrictId; segment?: SegmentId; product?: ProductId; ingredient?: IngredientId; shopId?: string;
 }
 
 export interface Contract { id: string; client: string; product: ProductId; perDay: number; price: number; until: number; penalty: number; schoolOnly?: boolean }
-export interface CustomerOrder { id: string; client: string; product: ProductId; qty: number; due: number; price: number; wedding?: boolean }
+export interface CustomerOrder { id: string; client: string; product: ProductId; qty: number; due: number; price: number; penalty?: number; repLoss?: number; wedding?: boolean }
 
 export interface Challenge {
   template: string; text: string; product?: ProductId; segment?: string;
@@ -104,7 +105,7 @@ export interface MonthReport {
   result: number; cashEnd: number; share: Partial<Record<DistrictId, number>>;
   sales: Partial<Record<ProductId, number>>; produced: number; thrown: number;
   segments: Partial<Record<SegmentId, number>>; qualitySum: number; qualityCount: number;
-  ordersDone: number; ordersMissed: number; moraleMin: number;
+  ordersDone: number; ordersMissed: number; moraleMin: number; minCash: number; maxFounderHours: number;
 }
 
 export interface Stats { sold: number; revenue: number; marketDays: number; thrown: number; burnouts: number; daysPlayed: number }
