@@ -69,6 +69,8 @@ export interface Loan { id: LoanId; principal: number; remaining: number; rate: 
 export interface RivalState {
   id: RivalId; district: DistrictId; priceIndex: number; promoUntil: number | null;
   reputation: number; shareHistory: number[]; lowMonths: number; closedSince: number | null;
+  /** Clients et visiteurs du quartier cumulés sur le mois en cours (pour la part de marché). */
+  monthCustomers?: number; monthVisitors?: number;
 }
 
 /** Effet temporaire : actif quand from ≤ jour < until. Sortes : visitors, price, oven, ingredientPrice, closedSlots (masque), closedDay, noonBonus, marketing, founderAbsent. */
@@ -85,7 +87,7 @@ export interface Challenge {
   target: number; reward: { cash?: number; reputation?: number }; progress: number; failed: boolean; month: number;
 }
 
-export interface PendingEvent { id: string; data?: Record<string, number> }
+export interface PendingEvent { id: string; data?: Record<string, number | string> }
 
 export interface Alert { kind: 'ingredients' | 'overdraft' | 'resignation' | 'energy' | 'raise' | 'mission' | 'event' | 'order' | 'info'; text: string; blocking: boolean }
 
